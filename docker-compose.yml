@@ -6,8 +6,8 @@ services:
     image: couchdb:3.3
     container_name: konta-couchdb-remote
     environment:
-      COUCHDB_USER: ${COUCHDB_USER:-admin}
-      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:-adminsecretpassword}
+      COUCHDB_USER: ${COUCHDB_USER:?Variable requerida}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?Variable requerida}
     ports:
       - "5984:5984"
     volumes:
@@ -23,8 +23,8 @@ services:
     image: couchdb:3.3
     container_name: konta-couchdb-local
     environment:
-      COUCHDB_USER: ${COUCHDB_USER:-admin}
-      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:-adminsecretpassword}
+      COUCHDB_USER: ${COUCHDB_USER:?Variable requerida}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?Variable requerida}
     ports:
       - "5985:5984"
     volumes:
@@ -58,8 +58,8 @@ services:
       - PORT=8080
       - COUCHDB_REMOTE_URL=http://couchdb-remote:5984
       - COUCHDB_LOCAL_URL=http://couchdb-local:5984
-      - COUCHDB_USER=${COUCHDB_USER:-admin}
-      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD:-adminsecretpassword}
+      - COUCHDB_USER=${COUCHDB_USER:?Variable requerida}
+      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD:?Variable requerida}
       - MOCK_HACIENDA_URL=http://mock-hacienda:8081
     depends_on:
       couchdb-remote:
@@ -72,15 +72,15 @@ services:
     image: postgres:16-alpine
     container_name: konta-postgres-control
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_USER: ${POSTGRES_USER:?Variable requerida}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable requerida}
       POSTGRES_DB: ${POSTGRES_DB:-konta_control_x0}
     ports:
       - "5432:5432"
     volumes:
       - postgres_control_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?Variable requerida}"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -95,7 +95,7 @@ services:
       - "8082:8082"
     environment:
       - PORT=8082
-      - DATABASE_URL=postgres://postgres:postgrespassword@postgres-control:5432/konta_control_x0
+      - DATABASE_URL=${DATABASE_URL:?Variable requerida}
     depends_on:
       postgres-control:
         condition: service_healthy
