@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{Declaracion, DomainError, EstadoDeclaracion, Periodo, TipoImpuesto};
+use domain::{Declaracion, DomainError, EstadoDeclaracion, Periodo, TipoObligacion};
 
 use super::{cargar_reglas, CODIGO_IVA_GENERAL, CODIGO_PAGO_CUENTA};
 use crate::ports::{
@@ -37,13 +37,13 @@ impl GenerarBorradorDeclaracion {
         &self,
         negocio_id: &str,
         periodo: Periodo,
-        tipo_impuesto: TipoImpuesto,
+        obligacion: TipoObligacion,
     ) -> Result<Declaracion, DomainError> {
         let periodo_texto = periodo.to_string();
 
         if let Some(existente) = self
             .declaraciones
-            .obtener_declaracion(negocio_id, &periodo_texto, tipo_impuesto)
+            .obtener_declaracion(negocio_id, &periodo_texto, obligacion)
             .await?
         {
             return Ok(existente);
@@ -65,20 +65,20 @@ impl GenerarBorradorDeclaracion {
             .calcular_resumen(periodo, &operaciones, &reglas, None)
             .await?;
 
-        let montos_calculados = serde_json::to_value(&resumen).map_err(|error| {
+        let montos = serde_json::to_value(&resumen).map_err(|error| {
             DomainError::ValidacionError(format!("No se pudo serializar el resumen: {error}"))
         })?;
 
         let declaracion = Declaracion {
             id: format!(
                 "declaracion:{negocio_id}:{periodo_texto}:{}",
-                slug_tipo(tipo_impuesto)
+                obligacion.as_str()
             ),
             rev: None,
             tipo: "declaracion".into(),
             periodo: periodo_texto,
-            tipo_impuesto,
-            montos_calculados,
+            obligacion,
+            montos,
             estado: EstadoDeclaracion::Borrador,
             fecha_presentacion: None,
         };
@@ -86,13 +86,5 @@ impl GenerarBorradorDeclaracion {
         self.declaraciones
             .guardar_declaracion(negocio_id, declaracion)
             .await
-    }
-}
-
-fn slug_tipo(tipo: TipoImpuesto) -> &'static str {
-    match tipo {
-        TipoImpuesto::IvaF07 => "iva_f07",
-        TipoImpuesto::PagoCuentaF14 => "pago_cuenta_f14",
-        TipoImpuesto::RentaF11 => "renta_f11",
     }
 }

@@ -1,12 +1,9 @@
 use chrono::NaiveDate;
+use domain::codigos_regla::{CODIGO_IVA_GENERAL, CODIGO_PAGO_CUENTA};
 use domain::{DomainError, ReglaFiscal};
 use rust_decimal::Decimal;
 
 use crate::ParametrosFiscales;
-
-/// Códigos de regla de los que se derivan los parámetros fiscales.
-pub const CODIGO_IVA_GENERAL: &str = "iva_general";
-pub const CODIGO_PAGO_CUENTA: &str = "pago_cuenta";
 
 fn esta_vigente(regla: &ReglaFiscal, fecha: NaiveDate) -> bool {
     let hasta_ok = match regla.vigencia_hasta {

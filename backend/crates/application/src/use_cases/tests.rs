@@ -3,7 +3,7 @@ use std::sync::Arc;
 use chrono::NaiveDate;
 use domain::{
     DomainError, EstadoDeclaracion, EstadoFactura, EstadoRecordatorio, Operacion, Periodo,
-    ReglaFiscal, TipoImpuesto, TipoOperacion,
+    ReglaFiscal, TipoObligacion, TipoOperacion,
 };
 use rust_decimal_macros::dec;
 use serde_json::json;
@@ -14,8 +14,8 @@ use crate::ports::{
     ReglaFiscalRepository,
 };
 use crate::testing::{
-    AlmacenEnMemoria, CalculadoraFiscalEnMemoria, HaciendaSimuladorAcepta, HaciendaSimuladorFalla,
-    HaciendaSimuladorRechaza, RelojFijo,
+    operacion_valida, AlmacenEnMemoria, CalculadoraFiscalEnMemoria, HaciendaSimuladorAcepta,
+    HaciendaSimuladorFalla, HaciendaSimuladorRechaza, RelojFijo,
 };
 
 fn fecha(texto: &str) -> NaiveDate {
@@ -188,15 +188,15 @@ async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
     );
     let periodo = periodo("2026-11");
     let primera = caso
-        .ejecutar("negocio_001", periodo, TipoImpuesto::IvaF07)
+        .ejecutar("negocio_001", periodo, TipoObligacion::IvaF07)
         .await
         .expect("crear borrador");
     let repetida = caso
-        .ejecutar("negocio_001", periodo, TipoImpuesto::IvaF07)
+        .ejecutar("negocio_001", periodo, TipoObligacion::IvaF07)
         .await
         .expect("recuperar borrador");
     let otra = caso
-        .ejecutar("negocio_001", periodo, TipoImpuesto::PagoCuentaF14)
+        .ejecutar("negocio_001", periodo, TipoObligacion::PagoCuentaF14)
         .await
         .expect("crear segundo tipo");
 
@@ -204,12 +204,12 @@ async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
     assert_eq!(repetida.estado, EstadoDeclaracion::Borrador);
     assert_ne!(primera.id, otra.id);
     assert!(almacen
-        .obtener_declaracion("negocio_001", "2026-11", TipoImpuesto::IvaF07)
+        .obtener_declaracion("negocio_001", "2026-11", TipoObligacion::IvaF07)
         .await
         .expect("buscar borrador")
         .is_some());
     assert!(almacen
-        .obtener_declaracion("negocio_001", "2026-11", TipoImpuesto::PagoCuentaF14)
+        .obtener_declaracion("negocio_001", "2026-11", TipoObligacion::PagoCuentaF14)
         .await
         .expect("buscar segundo borrador")
         .is_some());

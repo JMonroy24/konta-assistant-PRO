@@ -4,22 +4,17 @@
 //! y fechas, para mostrárselos al usuario final.
 
 use chrono::NaiveDate;
-use domain::ResumenImpuestos;
+use domain::{Dinero, ResumenImpuestos};
 use rust_decimal::Decimal;
 
-use crate::redondear;
 use crate::renta::Tramo;
 
 fn dinero(valor: Decimal) -> String {
-    let mut redondeado = redondear(valor);
-    redondeado.rescale(2);
-    redondeado.to_string()
+    Dinero::redondear(valor).to_string()
 }
 
 fn porcentaje(tasa: Decimal) -> String {
-    let mut valor = redondear(tasa * Decimal::from(100));
-    valor.rescale(2);
-    valor.to_string()
+    Dinero::redondear(tasa * Decimal::from(100)).to_string()
 }
 
 fn fecha_es(fecha: NaiveDate) -> String {

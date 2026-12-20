@@ -1,7 +1,7 @@
 use crate::errors::DomainError;
-use crate::value_objects::{TipoImpuesto, TipoObligacion};
+use crate::value_objects::{Dinero, TipoObligacion};
 use chrono::{DateTime, NaiveDate, Utc};
-use rust_decimal::{Decimal, RoundingStrategy};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -48,8 +48,7 @@ impl Operacion {
             ));
         }
 
-        let iva_esperado = (self.base * tasa_iva)
-            .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
+        let iva_esperado = Dinero::redondear(self.base * tasa_iva);
         if self.iva != iva_esperado {
             return Err(DomainError::ValidacionError(format!(
                 "El IVA ({}) no corresponde a la tasa vigente ({})",
@@ -98,8 +97,10 @@ pub struct Declaracion {
     pub rev: Option<String>,
     pub tipo: String,    // "declaracion"
     pub periodo: String, // YYYY-MM
-    pub tipo_impuesto: TipoImpuesto,
-    pub montos_calculados: serde_json::Value,
+    #[serde(alias = "tipo_impuesto")]
+    pub obligacion: TipoObligacion,
+    #[serde(alias = "montos_calculados")]
+    pub montos: serde_json::Value,
     pub estado: EstadoDeclaracion,
     pub fecha_presentacion: Option<DateTime<Utc>>,
 }
@@ -301,19 +302,32 @@ mod tests {
     }
 
     #[test]
-    fn declaracion_serializa_tipo_impuesto_snake_case() {
+    fn declaracion_serializa_obligacion_snake_case() {
         let declaracion = Declaracion {
             id: "d-1".into(),
             rev: None,
             tipo: "declaracion".into(),
             periodo: "2026-11".into(),
-            tipo_impuesto: TipoImpuesto::PagoCuentaF14,
-            montos_calculados: serde_json::json!({}),
+            obligacion: TipoObligacion::PagoCuentaF14,
+            montos: serde_json::json!({}),
             estado: EstadoDeclaracion::Borrador,
             fecha_presentacion: None,
         };
         let json = serde_json::to_value(&declaracion).unwrap();
-        assert_eq!(json["tipo_impuesto"], "pago_cuenta_f14");
+        assert_eq!(json["obligacion"], "pago_cuenta_f14");
+
+        // Verifica compatibilidad de lectura con nombres antiguos
+        let antiguo = serde_json::json!({
+            "_id": "d-1",
+            "tipo": "declaracion",
+            "periodo": "2026-11",
+            "tipo_impuesto": "renta_f11",
+            "montos_calculados": {},
+            "estado": "borrador",
+            "fecha_presentacion": null
+        });
+        let leida: Declaracion = serde_json::from_value(antiguo).unwrap();
+        assert_eq!(leida.obligacion, TipoObligacion::RentaF11);
     }
 
     #[test]

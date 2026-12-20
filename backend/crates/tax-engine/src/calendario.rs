@@ -2,8 +2,10 @@
 //! obligaciones (IVA F07, pago a cuenta F14 y renta anual F11).
 
 use chrono::{Datelike, NaiveDate, Weekday};
-use domain::{DomainError, Periodo, ReglaFiscal, TipoObligacion};
-use serde::{Deserialize, Serialize};
+use domain::codigos_regla::{
+    CODIGO_PLAZO_IVA_F07, CODIGO_PLAZO_PAGO_CUENTA_F14, CODIGO_PLAZO_RENTA_ANUAL_F11,
+};
+use domain::{DomainError, ObligacionFiscal, Periodo, ReglaFiscal, TipoObligacion};
 
 use crate::reglas::{entero_desde, seleccionar_regla};
 
@@ -11,17 +13,6 @@ use crate::reglas::{entero_desde, seleccionar_regla};
 pub const MODO_DIAS_HABILES_MES_SIGUIENTE: &str = "dias_habiles_mes_siguiente";
 /// Fecha fija `mes`/`dia` dentro del año del período.
 pub const MODO_FECHA_FIJA_ANUAL: &str = "fecha_fija_anual";
-
-pub const CODIGO_PLAZO_IVA_F07: &str = "plazo_iva_f07";
-pub const CODIGO_PLAZO_PAGO_CUENTA_F14: &str = "plazo_pago_cuenta_f14";
-pub const CODIGO_PLAZO_RENTA_ANUAL_F11: &str = "plazo_renta_anual_f11";
-
-/// Obligación fiscal con su fecha límite calculada.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Obligacion {
-    pub tipo: TipoObligacion,
-    pub fecha_limite: NaiveDate,
-}
 
 /// Calcula la fecha límite de una obligación a partir de su regla de plazo.
 ///
@@ -113,7 +104,7 @@ pub fn generar_obligaciones(
     periodo: &Periodo,
     reglas: &[ReglaFiscal],
     feriados: &[NaiveDate],
-) -> Vec<Obligacion> {
+) -> Vec<ObligacionFiscal> {
     let Ok((_, fecha_referencia)) = periodo.rango_fechas() else {
         return Vec::new();
     };
@@ -132,7 +123,7 @@ pub fn generar_obligaciones(
         let Ok(fecha) = fecha_limite(regla, periodo, feriados) else {
             continue;
         };
-        obligaciones.push(Obligacion {
+        obligaciones.push(ObligacionFiscal {
             tipo,
             fecha_limite: fecha,
         });
@@ -245,21 +236,21 @@ mod tests {
         assert_eq!(obligaciones.len(), 3);
         assert_eq!(
             obligaciones[0],
-            Obligacion {
+            ObligacionFiscal {
                 tipo: TipoObligacion::IvaF07,
                 fecha_limite: fecha("2026-06-12"),
             }
         );
         assert_eq!(
             obligaciones[1],
-            Obligacion {
+            ObligacionFiscal {
                 tipo: TipoObligacion::PagoCuentaF14,
                 fecha_limite: fecha("2026-06-12"),
             }
         );
         assert_eq!(
             obligaciones[2],
-            Obligacion {
+            ObligacionFiscal {
                 tipo: TipoObligacion::RentaF11,
                 fecha_limite: fecha("2026-04-30"),
             }

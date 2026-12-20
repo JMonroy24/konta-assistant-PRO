@@ -14,7 +14,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 use domain::{
     Conflicto, Declaracion, DomainError, EstadoConflicto, Factura, ObligacionFiscal, Operacion,
-    Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoImpuesto, TipoObligacion,
+    Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion,
     TipoOperacion,
 };
 use rust_decimal::{Decimal, RoundingStrategy};
@@ -444,7 +444,7 @@ impl DeclaracionRepository for AlmacenEnMemoria {
         let mut mapa = bloquear(&self.declaraciones)?;
         let lista = mapa.entry(negocio_id.to_string()).or_default();
         match lista.iter_mut().find(|d| {
-            d.periodo == declaracion.periodo && d.tipo_impuesto == declaracion.tipo_impuesto
+            d.periodo == declaracion.periodo && d.obligacion == declaracion.obligacion
         }) {
             Some(existente) => *existente = declaracion.clone(),
             None => lista.push(declaracion.clone()),
@@ -456,13 +456,13 @@ impl DeclaracionRepository for AlmacenEnMemoria {
         &self,
         negocio_id: &str,
         periodo: &str,
-        tipo_impuesto: TipoImpuesto,
+        obligacion: TipoObligacion,
     ) -> Result<Option<Declaracion>, DomainError> {
         let mapa = bloquear(&self.declaraciones)?;
         Ok(mapa.get(negocio_id).and_then(|lista| {
             lista
                 .iter()
-                .find(|d| d.periodo == periodo && d.tipo_impuesto == tipo_impuesto)
+                .find(|d| d.periodo == periodo && d.obligacion == obligacion)
                 .cloned()
         }))
     }
@@ -681,6 +681,24 @@ impl RelojPort for RelojFijo {
 
     fn hoy(&self) -> NaiveDate {
         self.momento.date_naive()
+    }
+}
+
+/// Construye una [`Operacion`] válida coherente con la tasa del 13 % de [`CalculadoraFiscalEnMemoria`].
+pub fn operacion_valida(id: &str, fecha: NaiveDate, tipo: TipoOperacion) -> Operacion {
+    Operacion {
+        id: id.into(),
+        rev: None,
+        tipo,
+        fecha,
+        descripcion: "Operación de prueba".into(),
+        base: Decimal::new(10000, 2),
+        iva: Decimal::new(1300, 2),
+        total: Decimal::new(11300, 2),
+        contraparte: "Contraparte de prueba".into(),
+        creado_por: "usr1".into(),
+        origen: "local".into(),
+        creado_en: Utc::now(),
     }
 }
 

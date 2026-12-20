@@ -4,10 +4,9 @@
 //! `por_definir`), no se estima nada. Los porcentajes provienen siempre de la
 //! regla; nunca se inventan valores.
 
-use domain::{DomainError, ReglaFiscal};
+use domain::{Dinero, DomainError, ReglaFiscal};
 use rust_decimal::Decimal;
 
-use crate::redondear;
 use crate::reglas::{decimal_desde, esta_por_definir};
 
 /// Multa estimada para una presentación extemporánea.
@@ -43,7 +42,7 @@ pub fn estimar_multa(
     }
 
     let porcentaje_diario = decimal_desde(regla, "porcentaje_diario")?;
-    let bruto = redondear(monto * porcentaje_diario * Decimal::from(dias_atraso));
+    let bruto = Dinero::redondear(monto * porcentaje_diario * Decimal::from(dias_atraso));
 
     let monto_multa = match regla
         .parametros

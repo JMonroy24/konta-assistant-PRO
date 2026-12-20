@@ -2,19 +2,15 @@
 //! por tramos) y persona jurídica (tasa general o reducida según umbral).
 
 use chrono::NaiveDate;
-use domain::{DomainError, ReglaFiscal};
+#[cfg(test)]
+use domain::codigos_regla::{CODIGO_RENTA_JURIDICA, CODIGO_RENTA_NATURAL_TRAMOS};
+use domain::{Dinero, DomainError, ReglaFiscal};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::explicacion;
-use crate::redondear;
 use crate::reglas::decimal_desde;
-
-/// Código de la regla con la tabla progresiva de renta para persona natural.
-pub const CODIGO_RENTA_NATURAL_TRAMOS: &str = "renta_natural_tramos";
-/// Código de la regla con las tasas de renta para persona jurídica.
-pub const CODIGO_RENTA_JURIDICA: &str = "renta_juridica";
 
 /// Resultado del cálculo de renta, con el saldo tras restar los pagos a cuenta.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,10 +106,10 @@ pub fn renta_persona_natural(
     let tramos = tramos_desde(regla)?;
     let tramo = tramo_para(&tramos, renta_neta);
     let impuesto_causado = match tramo {
-        Some(tramo) => redondear(tramo.cuota_fija + tramo.tasa * (renta_neta - tramo.exceso_sobre)),
+        Some(tramo) => Dinero::redondear(tramo.cuota_fija + tramo.tasa * (renta_neta - tramo.exceso_sobre)),
         None => Decimal::ZERO,
     };
-    let saldo = redondear(impuesto_causado - pagos_a_cuenta);
+    let saldo = Dinero::redondear(impuesto_causado - pagos_a_cuenta);
     let explicacion = explicacion::explicacion_renta_natural(
         renta_neta,
         tramo,
@@ -158,8 +154,8 @@ pub fn renta_persona_juridica(
         decimal_desde(regla, "tasa_general")?
     };
 
-    let impuesto_causado = redondear(renta_neta * tasa);
-    let saldo = redondear(impuesto_causado - pagos_a_cuenta);
+    let impuesto_causado = Dinero::redondear(renta_neta * tasa);
+    let saldo = Dinero::redondear(impuesto_causado - pagos_a_cuenta);
     let explicacion = explicacion::explicacion_renta_juridica(
         ingresos_anuales,
         renta_neta,

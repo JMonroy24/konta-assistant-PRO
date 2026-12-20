@@ -24,12 +24,10 @@ use domain::{DomainError, ReglaFiscal};
 
 use crate::ports::ReglaFiscalRepository;
 
-/// Códigos de regla que consumen los casos de uso.
-pub const CODIGO_IVA_GENERAL: &str = "iva_general";
-pub const CODIGO_PAGO_CUENTA: &str = "pago_cuenta";
-pub const CODIGO_PLAZO_IVA_F07: &str = "plazo_iva_f07";
-pub const CODIGO_PLAZO_PAGO_CUENTA_F14: &str = "plazo_pago_cuenta_f14";
-pub const CODIGO_PLAZO_RENTA_ANUAL_F11: &str = "plazo_renta_anual_f11";
+pub(crate) use domain::codigos_regla::{
+    CODIGO_IVA_GENERAL, CODIGO_PAGO_CUENTA, CODIGO_PLAZO_IVA_F07, CODIGO_PLAZO_PAGO_CUENTA_F14,
+    CODIGO_PLAZO_RENTA_ANUAL_F11,
+};
 
 /// Carga las reglas indicadas vigentes en `fecha`, omitiendo las ausentes.
 pub(crate) async fn cargar_reglas(

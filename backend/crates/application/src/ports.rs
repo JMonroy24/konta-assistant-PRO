@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
     Conflicto, Declaracion, DomainError, Factura, ObligacionFiscal, Operacion, Periodo,
-    Recordatorio, ReglaFiscal, ResumenImpuestos, TipoImpuesto,
+    Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion,
 };
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
@@ -100,7 +100,7 @@ pub trait DeclaracionRepository: Send + Sync {
         &self,
         negocio_id: &str,
         periodo: &str,
-        tipo_impuesto: TipoImpuesto,
+        obligacion: TipoObligacion,
     ) -> Result<Option<Declaracion>, DomainError>;
 }
 

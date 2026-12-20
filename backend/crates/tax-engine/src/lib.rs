@@ -4,8 +4,8 @@ pub mod multas;
 pub mod reglas;
 pub mod renta;
 
-use domain::{DomainError, Operacion, Periodo, ResumenImpuestos, TipoOperacion};
-use rust_decimal::{Decimal, RoundingStrategy};
+use domain::{Dinero, DomainError, Operacion, Periodo, ResumenImpuestos, TipoOperacion};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -22,11 +22,6 @@ impl Default for ParametrosFiscales {
             tasa_pago_a_cuenta: Decimal::new(175, 4),
         }
     }
-}
-
-/// Redondeo half-up (alejado de cero) a 2 decimales.
-pub(crate) fn redondear(valor: Decimal) -> Decimal {
-    valor.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
 
 pub struct MotorFiscal;
@@ -64,13 +59,13 @@ impl MotorFiscal {
             }
         }
 
-        let ingresos_gravados = redondear(ingresos_gravados);
-        let debito = redondear(debito);
-        let credito = redondear(credito);
-        let pago_a_cuenta = redondear(ingresos_gravados * params.tasa_pago_a_cuenta);
+        let ingresos_gravados = Dinero::redondear(ingresos_gravados);
+        let debito = Dinero::redondear(debito);
+        let credito = Dinero::redondear(credito);
+        let pago_a_cuenta = Dinero::redondear(ingresos_gravados * params.tasa_pago_a_cuenta);
 
         let remanente_anterior = remanente_periodo_anterior.unwrap_or(Decimal::ZERO);
-        let neto = redondear(debito - credito - remanente_anterior);
+        let neto = Dinero::redondear(debito - credito - remanente_anterior);
 
         let (iva_a_pagar, remanente) = if neto > Decimal::ZERO {
             (neto, Decimal::ZERO)
@@ -85,7 +80,7 @@ impl MotorFiscal {
             credito,
             iva_a_pagar,
             remanente,
-            remanente_periodo_anterior: remanente_periodo_anterior.map(redondear),
+            remanente_periodo_anterior: remanente_periodo_anterior.map(Dinero::redondear),
             pago_a_cuenta,
         })
     }

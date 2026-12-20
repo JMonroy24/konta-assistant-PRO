@@ -34,22 +34,25 @@ pub struct ResumenImpuestos {
     pub pago_a_cuenta: rust_decimal::Decimal,
 }
 
-/// Tipo de impuesto / formulario declarado ante Hacienda.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum TipoImpuesto {
-    IvaF07,
-    PagoCuentaF14,
-    RentaF11,
-}
-
-/// Obligación fiscal periódica que genera recordatorios.
+/// Obligación fiscal periódica o formulario declarado ante Hacienda.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoObligacion {
     IvaF07,
     PagoCuentaF14,
+    #[serde(rename = "renta_anual_f11", alias = "renta_f11")]
     RentaF11,
+}
+
+impl TipoObligacion {
+    /// Devuelve el código textual de la obligación en base de datos (`fiscal.declaraciones` / `fiscal.recordatorios`).
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TipoObligacion::IvaF07 => "iva_f07",
+            TipoObligacion::PagoCuentaF14 => "pago_cuenta_f14",
+            TipoObligacion::RentaF11 => "renta_anual_f11",
+        }
+    }
 }
 
 /// Obligación fiscal de un período, con su fecha límite ya calculada.
@@ -165,7 +168,14 @@ impl Dinero {
         if valor < Decimal::ZERO {
             return Err(DomainError::ImporteInvalido);
         }
-        Ok(Self(redondear(valor)))
+        Ok(Self(Self::redondear(valor)))
+    }
+
+    /// Redondea un valor decimal a 2 decimales usando estrategia half-up (`MidpointAwayFromZero`).
+    pub fn redondear(valor: Decimal) -> Decimal {
+        let mut redondeado = valor.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
+        redondeado.rescale(2);
+        redondeado
     }
 
     pub fn cero() -> Self {
@@ -185,18 +195,12 @@ impl Dinero {
     }
 }
 
-fn redondear(valor: Decimal) -> Decimal {
-    let mut redondeado = valor.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
-    redondeado.rescale(2);
-    redondeado
-}
-
 impl Serialize for Dinero {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
-        serializer.serialize_str(&redondear(self.0).to_string())
+        serializer.serialize_str(&Self::redondear(self.0).to_string())
     }
 }
 
@@ -312,28 +316,18 @@ mod tests {
     }
 
     #[test]
-    fn tipo_impuesto_serde_snake_case() {
-        assert_eq!(
-            serde_json::to_string(&TipoImpuesto::IvaF07).unwrap(),
-            "\"iva_f07\""
-        );
-        assert_eq!(
-            serde_json::to_string(&TipoImpuesto::PagoCuentaF14).unwrap(),
-            "\"pago_cuenta_f14\""
-        );
-        assert_eq!(
-            serde_json::to_string(&TipoImpuesto::RentaF11).unwrap(),
-            "\"renta_f11\""
-        );
-    }
-
-    #[test]
     fn tipo_obligacion_serde_snake_case() {
         assert_eq!(
             serde_json::to_string(&TipoObligacion::IvaF07).unwrap(),
             "\"iva_f07\""
         );
+        assert_eq!(
+            serde_json::to_string(&TipoObligacion::RentaF11).unwrap(),
+            "\"renta_anual_f11\""
+        );
         let o: TipoObligacion = serde_json::from_str("\"pago_cuenta_f14\"").unwrap();
         assert_eq!(o, TipoObligacion::PagoCuentaF14);
+        let alias: TipoObligacion = serde_json::from_str("\"renta_f11\"").unwrap();
+        assert_eq!(alias, TipoObligacion::RentaF11);
     }
 }

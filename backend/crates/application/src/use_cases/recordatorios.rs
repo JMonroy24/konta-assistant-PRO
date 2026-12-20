@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use chrono::NaiveDate;
-use domain::{DomainError, EstadoRecordatorio, Periodo, Recordatorio, TipoObligacion};
+use domain::{DomainError, EstadoRecordatorio, Periodo, Recordatorio};
 
 use super::{
     cargar_reglas, CODIGO_PLAZO_IVA_F07, CODIGO_PLAZO_PAGO_CUENTA_F14, CODIGO_PLAZO_RENTA_ANUAL_F11,
@@ -55,7 +55,7 @@ impl ListarRecordatorios {
             let recordatorio = Recordatorio {
                 id: format!(
                     "recordatorio:{negocio_id}:{periodo}:{}",
-                    slug_obligacion(obligacion.tipo)
+                    obligacion.tipo.as_str()
                 ),
                 rev: None,
                 tipo: "recordatorio".into(),
@@ -72,13 +72,5 @@ impl ListarRecordatorios {
         }
 
         Ok(guardados)
-    }
-}
-
-fn slug_obligacion(tipo: TipoObligacion) -> &'static str {
-    match tipo {
-        TipoObligacion::IvaF07 => "iva_f07",
-        TipoObligacion::PagoCuentaF14 => "pago_cuenta_f14",
-        TipoObligacion::RentaF11 => "renta_f11",
     }
 }
