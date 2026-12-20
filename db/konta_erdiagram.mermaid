@@ -1,0 +1,639 @@
+erDiagram
+    catalogo_categorias {
+        uuid id PK
+        uuid negocio_id FK
+        text nombre
+        uuid padre_id FK "nullable"
+    }
+    catalogo_productos {
+        uuid id PK
+        uuid negocio_id FK
+        text sku
+        text codigo_barras "nullable"
+        text nombre
+        text descripcion "nullable"
+        uuid categoria_id FK "nullable"
+        text unidad FK
+        text tipo
+        tratamiento_iva tratamiento_iva
+        numeric precio_venta
+        numeric costo_promedio
+        boolean controla_inventario
+        numeric stock_minimo
+        boolean activo
+        integer version
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    catalogo_terceros {
+        uuid id PK
+        uuid negocio_id FK
+        boolean es_cliente
+        boolean es_proveedor
+        text tipo_persona
+        text nombre
+        text nombre_comercial "nullable"
+        text nit "nullable"
+        text nrc "nullable"
+        text dui "nullable"
+        text giro "nullable"
+        text departamento "nullable"
+        text municipio "nullable"
+        text direccion "nullable"
+        citext correo "nullable"
+        text telefono "nullable"
+        smallint dias_credito
+        boolean activo
+        integer version
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    catalogo_unidades_medida {
+        text codigo PK
+        text nombre
+    }
+    compras_documentos {
+        uuid id PK
+        uuid negocio_id FK
+        text tipo_documento FK
+        uuid proveedor_id FK
+        text serie_proveedor
+        text numero_proveedor
+        estado_documento estado
+        date fecha
+        date fecha_recepcion "nullable"
+        text condicion_pago
+        date fecha_vencimiento "nullable"
+        char moneda
+        numeric subtotal
+        numeric descuento
+        numeric base_gravada
+        numeric base_exenta
+        numeric base_no_sujeta
+        numeric iva
+        numeric credito_fiscal
+        numeric retencion
+        numeric total
+        numeric saldo
+        uuid referencia_documento_id FK "nullable"
+        text observaciones "nullable"
+        timestamptz anulado_en "nullable"
+        text motivo_anulacion "nullable"
+        uuid creado_por
+        text origen
+        uuid dispositivo_id "nullable"
+        integer version
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    compras_lineas {
+        uuid id PK
+        uuid negocio_id FK
+        uuid documento_id FK
+        smallint numero_linea
+        uuid producto_id FK "nullable"
+        text descripcion
+        numeric cantidad
+        numeric precio_unitario
+        numeric descuento
+        tratamiento_iva tratamiento_iva
+        numeric tasa_iva
+        numeric importe
+        numeric iva
+    }
+    compras_pagos {
+        uuid id PK
+        uuid negocio_id FK
+        uuid documento_id FK
+        date fecha
+        text forma
+        numeric monto
+        text referencia "nullable"
+        uuid creado_por
+        timestamptz creado_en
+    }
+    facturacion_credenciales_dte {
+        uuid negocio_id PK, FK
+        ambiente_dte ambiente PK
+        bytea usuario_cifrado
+        bytea secreto_cifrado
+        bytea certificado_cifrado "nullable"
+        bytea clave_datos_cifrada
+        integer version_clave
+        timestamptz actualizado_en
+    }
+    facturacion_dte_envios {
+        uuid id PK
+        uuid negocio_id FK
+        uuid documento_id FK
+        uuid codigo_generacion UK
+        ambiente_dte ambiente
+        estado_dte estado
+        text numero_control "nullable"
+        jsonb json_dte "nullable"
+        text sello_recepcion "nullable"
+        jsonb respuesta "nullable"
+        smallint intentos
+        text ultimo_error "nullable"
+        timestamptz proximo_intento "nullable"
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    fiscal_declaraciones {
+        uuid id PK
+        uuid negocio_id FK
+        text obligacion
+        text periodo
+        jsonb montos
+        text_arr reglas_usadas
+        text estado
+        date fecha_presentacion "nullable"
+        integer version
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    fiscal_feriados {
+        date fecha PK
+        text nombre
+    }
+    fiscal_recordatorios {
+        uuid id PK
+        uuid negocio_id FK
+        text obligacion
+        text periodo
+        date fecha_limite
+        text estado
+        timestamptz creado_en
+    }
+    fiscal_reglas_fiscales {
+        text id PK
+        text codigo
+        integer version
+        text descripcion "nullable"
+        jsonb parametros
+        date vigencia_desde
+        date vigencia_hasta "nullable"
+        text fuente_normativa
+        boolean verificada
+        text verificada_por "nullable"
+        date fecha_verificacion "nullable"
+        daterange vigencia "nullable"
+        timestamptz creado_en
+    }
+    fiscal_tipos_documento {
+        text codigo PK
+        text nombre
+        boolean requiere_receptor_fiscal
+        boolean es_exportacion
+        boolean activo
+    }
+    identidad_claves_api {
+        uuid id PK
+        uuid negocio_id FK
+        text nombre
+        text prefijo
+        bytea hash_clave UK
+        text_arr permisos
+        uuid creada_por FK
+        timestamptz creada_en
+        timestamptz ultimo_uso "nullable"
+        timestamptz expira_en "nullable"
+        timestamptz revocada_en "nullable"
+    }
+    identidad_invitaciones {
+        uuid id PK
+        uuid negocio_id FK
+        citext email
+        text rol FK
+        bytea hash_token
+        uuid invitado_por FK
+        timestamptz expira_en
+        timestamptz aceptada_en "nullable"
+    }
+    identidad_membresias {
+        uuid usuario_id PK, FK
+        uuid negocio_id PK, FK
+        text rol FK
+        boolean es_propietario
+        text estado
+        timestamptz creada_en
+    }
+    identidad_negocios {
+        uuid id PK
+        text nombre
+        text nit "nullable"
+        text nrc "nullable"
+        tipo_contribuyente tipo_contribuyente
+        char moneda
+        text zona_horaria
+        ambiente_dte ambiente_dte
+        text estado
+        text politica_stock
+        text nombre_comercial "nullable"
+        text giro "nullable"
+        text departamento "nullable"
+        text municipio "nullable"
+        text direccion "nullable"
+        citext correo "nullable"
+        text telefono "nullable"
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    identidad_permisos {
+        text codigo PK
+        text descripcion
+    }
+    identidad_rol_permisos {
+        text rol PK, FK
+        text permiso PK, FK
+    }
+    identidad_roles {
+        text codigo PK
+        text nombre
+    }
+    identidad_sesiones_dispositivo {
+        uuid id PK
+        uuid usuario_id FK
+        uuid negocio_id FK
+        uuid dispositivo_id
+        text nombre "nullable"
+        text plataforma "nullable"
+        text version_app "nullable"
+        bytea hash_refresh
+        bytea hash_refresh_anterior "nullable"
+        timestamptz creada_en
+        timestamptz ultimo_uso
+        timestamptz expira_en
+        inet ip_aproximada "nullable"
+        timestamptz revocada_en "nullable"
+        text motivo_revocacion "nullable"
+    }
+    identidad_tokens_un_uso {
+        uuid id PK
+        uuid usuario_id FK
+        text proposito
+        bytea hash_token
+        timestamptz expira_en
+        timestamptz usado_en "nullable"
+    }
+    identidad_usuarios {
+        uuid id PK
+        citext email UK
+        text password_hash
+        text nombre
+        timestamptz email_verificado_en "nullable"
+        boolean activo
+        smallint intentos_fallidos
+        timestamptz bloqueado_hasta "nullable"
+        boolean es_staff
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    inventario_bodegas {
+        uuid id PK
+        uuid negocio_id FK
+        text nombre
+        boolean es_predeterminada
+        boolean activa
+    }
+    inventario_conteo_lineas {
+        uuid id PK
+        uuid negocio_id FK
+        uuid conteo_id FK
+        uuid producto_id FK
+        numeric cantidad_sistema
+        numeric cantidad_contada "nullable"
+    }
+    inventario_conteos {
+        uuid id PK
+        uuid negocio_id FK
+        uuid bodega_id FK
+        text estado
+        uuid abierto_por
+        timestamptz abierto_en
+        uuid cerrado_por "nullable"
+        timestamptz cerrado_en "nullable"
+    }
+    inventario_existencias {
+        uuid negocio_id PK, FK
+        uuid producto_id PK, FK
+        uuid bodega_id PK, FK
+        numeric cantidad
+        numeric costo_promedio
+        timestamptz actualizado_en
+    }
+    inventario_movimientos {
+        uuid id PK
+        uuid negocio_id FK
+        uuid producto_id FK
+        uuid bodega_id FK
+        tipo_movimiento tipo
+        numeric cantidad
+        numeric costo_unitario
+        numeric saldo_despues
+        text documento_tipo "nullable"
+        uuid documento_id "nullable"
+        uuid linea_id "nullable"
+        text motivo "nullable"
+        boolean requiere_revision
+        uuid creado_por
+        timestamptz creado_en
+    }
+    planes_cupones {
+        text codigo PK
+        numeric porcentaje "nullable"
+        numeric monto "nullable"
+        date vigente_hasta "nullable"
+        integer usos_maximos "nullable"
+        integer usos
+    }
+    planes_pagos {
+        uuid id PK
+        uuid negocio_id FK
+        uuid suscripcion_id FK
+        numeric monto
+        char moneda
+        text estado
+        text proveedor
+        text proveedor_pago_id
+        date periodo_desde
+        date periodo_hasta
+        timestamptz creado_en
+    }
+    planes_plan_funciones {
+        uuid plan_id PK, FK
+        text funcion PK
+    }
+    planes_plan_limites {
+        uuid plan_id PK, FK
+        text recurso PK
+        bigint valor "nullable"
+        boolean blando
+    }
+    planes_planes {
+        uuid id PK
+        text codigo
+        integer version
+        text nombre
+        numeric precio_mensual
+        numeric precio_anual
+        char moneda
+        boolean publico
+        date vigente_desde
+        date vigente_hasta "nullable"
+    }
+    planes_suscripcion_excepciones {
+        uuid id PK
+        uuid negocio_id FK
+        text tipo
+        text clave
+        bigint valor "nullable"
+        boolean habilitada
+        text motivo
+        uuid creada_por FK
+        timestamptz vence_en "nullable"
+    }
+    planes_suscripciones {
+        uuid id PK
+        uuid negocio_id FK
+        uuid plan_id FK
+        uuid plan_siguiente_id FK "nullable"
+        text estado
+        text ciclo
+        timestamptz periodo_inicio
+        timestamptz periodo_fin
+        timestamptz prueba_hasta "nullable"
+        boolean cancelar_al_final
+        text proveedor_pago "nullable"
+        text proveedor_suscripcion_id "nullable"
+        timestamptz creada_en
+        timestamptz actualizada_en
+    }
+    planes_uso_mensual {
+        uuid negocio_id PK, FK
+        text recurso PK
+        text periodo PK
+        bigint cantidad
+    }
+    sistema_adjuntos {
+        uuid id PK
+        uuid negocio_id FK
+        text entidad
+        uuid entidad_id
+        text nombre_archivo
+        text tipo_mime
+        bigint tamano_bytes
+        text almacenamiento_ref
+        bytea sha256 "nullable"
+        uuid creado_por
+        timestamptz creado_en
+    }
+    sistema_auditoria {
+        bigint id PK
+        uuid negocio_id "nullable"
+        uuid usuario_id "nullable"
+        uuid sesion_id "nullable"
+        uuid request_id "nullable"
+        text accion
+        text entidad
+        text entidad_id "nullable"
+        jsonb antes "nullable"
+        jsonb despues "nullable"
+        inet ip "nullable"
+        timestamptz creado_en PK
+    }
+    sistema_conflictos_sync {
+        uuid id PK
+        uuid negocio_id FK
+        text entidad
+        uuid entidad_id
+        integer version_cliente
+        integer version_servidor
+        jsonb documento
+        text motivo
+        text estado
+        timestamptz creado_en
+        timestamptz resuelto_en "nullable"
+    }
+    sistema_eventos_pago {
+        text proveedor PK
+        text evento_id PK
+        jsonb payload
+        timestamptz procesado_en "nullable"
+    }
+    sistema_exportaciones {
+        uuid id PK
+        uuid negocio_id FK
+        text tipo
+        jsonb parametros
+        text estado
+        text archivo_ref "nullable"
+        uuid creado_por "nullable"
+        timestamptz creado_en
+    }
+    sistema_idempotencia {
+        uuid negocio_id PK
+        text clave PK
+        text endpoint
+        bytea hash_cuerpo
+        smallint estado_http "nullable"
+        jsonb respuesta "nullable"
+        timestamptz creado_en
+        timestamptz expira_en
+    }
+    sistema_notificaciones_enviadas {
+        uuid id PK
+        uuid negocio_id FK "nullable"
+        uuid usuario_id FK "nullable"
+        text plantilla
+        text canal
+        citext destinatario
+        text estado
+        text proveedor_mensaje_id "nullable"
+        smallint intentos
+        text ultimo_error "nullable"
+        timestamptz creado_en
+        timestamptz enviada_en "nullable"
+    }
+    sistema_trabajos {
+        bigint id PK
+        uuid negocio_id "nullable"
+        text tipo
+        jsonb payload
+        text estado
+        smallint intentos
+        timestamptz ejecutar_en
+        text bloqueado_por "nullable"
+        text ultimo_error "nullable"
+        timestamptz creado_en
+    }
+    ventas_correlativos {
+        uuid negocio_id PK, FK
+        text tipo_documento PK, FK
+        text serie PK
+        bigint ultimo
+    }
+    ventas_documentos {
+        uuid id PK
+        uuid negocio_id FK
+        text tipo_documento FK
+        text serie
+        bigint numero "nullable"
+        estado_documento estado
+        date fecha
+        uuid cliente_id FK "nullable"
+        text condicion_pago
+        date fecha_vencimiento "nullable"
+        char moneda
+        numeric subtotal
+        numeric descuento
+        numeric base_gravada
+        numeric base_exenta
+        numeric base_no_sujeta
+        numeric iva
+        numeric retencion
+        numeric total
+        numeric saldo
+        uuid referencia_documento_id FK "nullable"
+        text observaciones "nullable"
+        timestamptz anulado_en "nullable"
+        text motivo_anulacion "nullable"
+        uuid creado_por
+        text origen
+        uuid dispositivo_id "nullable"
+        integer version
+        timestamptz creado_en
+        timestamptz actualizado_en
+    }
+    ventas_lineas {
+        uuid id PK
+        uuid negocio_id FK
+        uuid documento_id FK
+        smallint numero_linea
+        uuid producto_id FK "nullable"
+        text descripcion
+        numeric cantidad
+        numeric precio_unitario
+        numeric descuento
+        tratamiento_iva tratamiento_iva
+        numeric tasa_iva
+        numeric importe
+        numeric iva
+        numeric costo_unitario "nullable"
+    }
+    ventas_pagos {
+        uuid id PK
+        uuid negocio_id FK
+        uuid documento_id FK
+        date fecha
+        text forma
+        numeric monto
+        text referencia "nullable"
+        uuid creado_por
+        timestamptz creado_en
+    }
+
+    identidad_negocios ||--o{ catalogo_categorias : "negocio_id"
+    catalogo_categorias |o--o{ catalogo_categorias : "padre_id"
+    identidad_negocios ||--o{ catalogo_productos : "negocio_id"
+    catalogo_unidades_medida ||--o{ catalogo_productos : "unidad"
+    catalogo_categorias |o--o{ catalogo_productos : "categoria_id"
+    identidad_negocios ||--o{ catalogo_terceros : "negocio_id"
+    identidad_negocios ||--o{ compras_documentos : "negocio_id"
+    fiscal_tipos_documento ||--o{ compras_documentos : "tipo_documento"
+    catalogo_terceros ||--o{ compras_documentos : "proveedor_id"
+    compras_documentos |o--o{ compras_documentos : "referencia_documento_id"
+    compras_documentos ||--o{ compras_lineas : "documento_id"
+    catalogo_productos |o--o{ compras_lineas : "producto_id"
+    compras_documentos ||--o{ compras_pagos : "documento_id"
+    identidad_negocios ||--o{ facturacion_credenciales_dte : "negocio_id"
+    ventas_documentos ||--o{ facturacion_dte_envios : "documento_id"
+    identidad_negocios ||--o{ facturacion_dte_envios : "negocio_id"
+    identidad_negocios ||--o{ fiscal_declaraciones : "negocio_id"
+    identidad_negocios ||--o{ fiscal_recordatorios : "negocio_id"
+    identidad_usuarios ||--o{ identidad_claves_api : "creada_por"
+    identidad_negocios ||--o{ identidad_claves_api : "negocio_id"
+    identidad_usuarios ||--o{ identidad_invitaciones : "invitado_por"
+    identidad_negocios ||--o{ identidad_invitaciones : "negocio_id"
+    identidad_roles ||--o{ identidad_invitaciones : "rol"
+    identidad_negocios ||--o{ identidad_membresias : "negocio_id"
+    identidad_roles ||--o{ identidad_membresias : "rol"
+    identidad_usuarios ||--o{ identidad_membresias : "usuario_id"
+    identidad_permisos ||--o{ identidad_rol_permisos : "permiso"
+    identidad_roles ||--o{ identidad_rol_permisos : "rol"
+    identidad_negocios ||--o{ identidad_sesiones_dispositivo : "negocio_id"
+    identidad_usuarios ||--o{ identidad_sesiones_dispositivo : "usuario_id"
+    identidad_usuarios ||--o{ identidad_tokens_un_uso : "usuario_id"
+    identidad_negocios ||--o{ inventario_bodegas : "negocio_id"
+    inventario_conteos ||--o{ inventario_conteo_lineas : "conteo_id"
+    catalogo_productos ||--o{ inventario_conteo_lineas : "producto_id"
+    inventario_bodegas ||--o{ inventario_conteos : "bodega_id"
+    identidad_negocios ||--o{ inventario_conteos : "negocio_id"
+    inventario_bodegas ||--o{ inventario_existencias : "bodega_id"
+    catalogo_productos ||--o{ inventario_existencias : "producto_id"
+    inventario_bodegas ||--o{ inventario_movimientos : "bodega_id"
+    catalogo_productos ||--o{ inventario_movimientos : "producto_id"
+    identidad_negocios ||--o{ planes_pagos : "negocio_id"
+    planes_suscripciones ||--o{ planes_pagos : "suscripcion_id"
+    planes_planes ||--o{ planes_plan_funciones : "plan_id"
+    planes_planes ||--o{ planes_plan_limites : "plan_id"
+    identidad_usuarios ||--o{ planes_suscripcion_excepciones : "creada_por"
+    identidad_negocios ||--o{ planes_suscripcion_excepciones : "negocio_id"
+    identidad_negocios ||--o{ planes_suscripciones : "negocio_id"
+    planes_planes ||--o{ planes_suscripciones : "plan_id"
+    planes_planes |o--o{ planes_suscripciones : "plan_siguiente_id"
+    identidad_negocios ||--o{ planes_uso_mensual : "negocio_id"
+    identidad_negocios ||--o{ sistema_adjuntos : "negocio_id"
+    identidad_negocios ||--o{ sistema_conflictos_sync : "negocio_id"
+    identidad_negocios ||--o{ sistema_exportaciones : "negocio_id"
+    identidad_negocios |o--o{ sistema_notificaciones_enviadas : "negocio_id"
+    identidad_usuarios |o--o{ sistema_notificaciones_enviadas : "usuario_id"
+    identidad_negocios ||--o{ ventas_correlativos : "negocio_id"
+    fiscal_tipos_documento ||--o{ ventas_correlativos : "tipo_documento"
+    identidad_negocios ||--o{ ventas_documentos : "negocio_id"
+    fiscal_tipos_documento ||--o{ ventas_documentos : "tipo_documento"
+    catalogo_terceros |o--o{ ventas_documentos : "cliente_id"
+    ventas_documentos |o--o{ ventas_documentos : "referencia_documento_id"
+    ventas_documentos ||--o{ ventas_lineas : "documento_id"
+    catalogo_productos |o--o{ ventas_lineas : "producto_id"
+    ventas_documentos ||--o{ ventas_pagos : "documento_id"
