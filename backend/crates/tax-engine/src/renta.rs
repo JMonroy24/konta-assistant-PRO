@@ -106,7 +106,9 @@ pub fn renta_persona_natural(
     let tramos = tramos_desde(regla)?;
     let tramo = tramo_para(&tramos, renta_neta);
     let impuesto_causado = match tramo {
-        Some(tramo) => Dinero::redondear(tramo.cuota_fija + tramo.tasa * (renta_neta - tramo.exceso_sobre)),
+        Some(tramo) => {
+            Dinero::redondear(tramo.cuota_fija + tramo.tasa * (renta_neta - tramo.exceso_sobre))
+        }
         None => Decimal::ZERO,
     };
     let saldo = Dinero::redondear(impuesto_causado - pagos_a_cuenta);

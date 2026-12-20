@@ -33,7 +33,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final OfflineQueue _offlineQueue;
   late final SyncService _syncService;
 
-  bool _isLoading = true;
   bool _isSyncing = false;
   List<OperacionModel> _operaciones = [];
   int _pendingCount = 0;
@@ -50,7 +49,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _cargarDatos() async {
-    setState(() => _isLoading = true);
     await _offlineQueue.init();
 
     try {
@@ -62,13 +60,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _operaciones = ops;
         _pendingCount = _offlineQueue.pendingCount;
-        _isLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _pendingCount = _offlineQueue.pendingCount;
-        _isLoading = false;
       });
     }
   }

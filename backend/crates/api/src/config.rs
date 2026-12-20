@@ -198,7 +198,10 @@ mod tests {
                 "postgres://konta_app:clave_segura@localhost:5432/konta",
             ),
             ("JWT_CLAVES", "k1:secreto_de_al_menos_32_caracteres_123456"),
-            ("CORS_ORIGENES", "http://localhost:3000,https://app.konta.sv"),
+            (
+                "CORS_ORIGENES",
+                "http://localhost:3000,https://app.konta.sv",
+            ),
             ("MOCK_HACIENDA_URL", "http://localhost:8081"),
         ])
     }

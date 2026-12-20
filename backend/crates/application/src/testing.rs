@@ -14,8 +14,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 use domain::{
     Conflicto, Declaracion, DomainError, EstadoConflicto, Factura, ObligacionFiscal, Operacion,
-    Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion,
-    TipoOperacion,
+    Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion, TipoOperacion,
 };
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde_json::json;
@@ -443,9 +442,10 @@ impl DeclaracionRepository for AlmacenEnMemoria {
     ) -> Result<Declaracion, DomainError> {
         let mut mapa = bloquear(&self.declaraciones)?;
         let lista = mapa.entry(negocio_id.to_string()).or_default();
-        match lista.iter_mut().find(|d| {
-            d.periodo == declaracion.periodo && d.obligacion == declaracion.obligacion
-        }) {
+        match lista
+            .iter_mut()
+            .find(|d| d.periodo == declaracion.periodo && d.obligacion == declaracion.obligacion)
+        {
             Some(existente) => *existente = declaracion.clone(),
             None => lista.push(declaracion.clone()),
         }

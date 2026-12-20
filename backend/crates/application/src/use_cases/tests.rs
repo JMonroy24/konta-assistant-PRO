@@ -321,7 +321,10 @@ async fn consultar_operaciones_filtra_por_periodo() {
 
     // Casos de borde: negocio_id vacío y período mal formado
     let error_negocio = caso.ejecutar("   ", "2026-11").await;
-    assert!(matches!(error_negocio, Err(DomainError::ValidacionError(_))));
+    assert!(matches!(
+        error_negocio,
+        Err(DomainError::ValidacionError(_))
+    ));
 
     let error_periodo = caso.ejecutar("negocio_001", "2026-13").await;
     assert!(matches!(error_periodo, Err(DomainError::FechaInvalida(_))));

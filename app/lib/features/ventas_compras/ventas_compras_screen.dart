@@ -49,7 +49,6 @@ class _VentasComprasScreenState extends State<VentasComprasScreen>
   }
 
   String get _periodoFormateado => DateFormat('yyyy-MM').format(_mesSeleccionado);
-  String get _mesNombreFormateado => DateFormat('MMMM yyyy', 'es').format(_mesSeleccionado);
 
   Future<void> _cargarOperaciones() async {
     setState(() {

@@ -31,12 +31,12 @@ class FacturacionScreen extends StatelessWidget {
             const SizedBox(height: 16),
             const Text('Facturas Emitidas', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Card(
+            const Card(
               child: ListTile(
-                leading: const Icon(Icons.receipt_long, color: Colors.green),
-                title: const Text('DTE-01-M001-00000001'),
-                subtitle: const Text('Estado: Aceptado Simulado (Hacienda Mock)'),
-                trailing: const Chip(
+                leading: Icon(Icons.receipt_long, color: Colors.green),
+                title: Text('DTE-01-M001-00000001'),
+                subtitle: Text('Estado: Aceptado Simulado (Hacienda Mock)'),
+                trailing: Chip(
                   label: Text('SIMULADO', style: TextStyle(fontSize: 10, color: Colors.white)),
                   backgroundColor: Colors.teal,
                 ),

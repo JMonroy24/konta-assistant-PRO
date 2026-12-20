@@ -34,7 +34,10 @@ impl MockHaciendaClient {
 
 #[async_trait]
 impl HaciendaSimulatorPort for MockHaciendaClient {
-    async fn validar_documento(&self, factura: &Factura) -> Result<Result<String, String>, DomainError> {
+    async fn validar_documento(
+        &self,
+        factura: &Factura,
+    ) -> Result<Result<String, String>, DomainError> {
         let req_body = SimulacionRequest {
             factura_id: factura.id.clone(),
             numero_control_simulado: factura.numero_control_simulado.clone(),
@@ -49,7 +52,10 @@ impl HaciendaSimulatorPort for MockHaciendaClient {
             .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
 
         if !resp.status().is_success() {
-            return Ok(Err(format!("Fallo simulador: código HTTP {}", resp.status())));
+            return Ok(Err(format!(
+                "Fallo simulador: código HTTP {}",
+                resp.status()
+            )));
         }
 
         let body: SimulacionResponse = resp
@@ -58,7 +64,9 @@ impl HaciendaSimulatorPort for MockHaciendaClient {
             .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
 
         if body.valido {
-            Ok(Ok(body.codigo_generacion.unwrap_or_else(|| "SIMULADO-OK".into())))
+            Ok(Ok(body
+                .codigo_generacion
+                .unwrap_or_else(|| "SIMULADO-OK".into())))
         } else {
             Ok(Err(body.mensaje))
         }

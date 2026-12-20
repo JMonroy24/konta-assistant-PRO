@@ -88,7 +88,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Motor Fiscal
         .route("/impuestos/resumen", get(resumen_impuestos_handler))
         // Declaraciones
-        .route("/declaraciones/borrador", post(borrador_declaracion_handler))
+        .route(
+            "/declaraciones/borrador",
+            post(borrador_declaracion_handler),
+        )
         // Recordatorios
         .route("/recordatorios", get(recordatorios_handler))
         // Sincronización

@@ -112,10 +112,7 @@ impl OperacionRepository for CouchDbRepository {
             .await
             .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
 
-        let docs = result["docs"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let docs = result["docs"].as_array().cloned().unwrap_or_default();
 
         let mut operaciones = Vec::new();
         for doc in docs {

@@ -104,7 +104,11 @@ pub async fn listar_operaciones_handler(
         .mes
         .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m").to_string());
 
-    match state.couchdb.listar_por_periodo(&state.negocio_id, &mes).await {
+    match state
+        .couchdb
+        .listar_por_periodo(&state.negocio_id, &mes)
+        .await
+    {
         Ok(operaciones) => (
             StatusCode::OK,
             Json(json!({
@@ -203,7 +207,11 @@ pub async fn resumen_impuestos_handler(
         }
     };
 
-    let operaciones = match state.couchdb.listar_por_periodo(&state.negocio_id, &mes).await {
+    let operaciones = match state
+        .couchdb
+        .listar_por_periodo(&state.negocio_id, &mes)
+        .await
+    {
         Ok(ops) => ops,
         Err(e) => {
             error!("Error consultando operaciones para resumen: {}", e);

@@ -173,7 +173,8 @@ impl Dinero {
 
     /// Redondea un valor decimal a 2 decimales usando estrategia half-up (`MidpointAwayFromZero`).
     pub fn redondear(valor: Decimal) -> Decimal {
-        let mut redondeado = valor.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
+        let mut redondeado =
+            valor.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero);
         redondeado.rescale(2);
         redondeado
     }
