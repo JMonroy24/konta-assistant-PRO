@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-1.80%2B-orange?logo=rust"/>
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-1.91%2B-orange?logo=rust"/>
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter"/>
   <img alt="CouchDB" src="https://img.shields.io/badge/Apache%20CouchDB-3.3-E42528?logo=apachecouchdb"/>
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white"/>
@@ -203,7 +203,7 @@ konta-assistant/
 | Herramienta | Versión | Necesaria para |
 | :--- | :--- | :--- |
 | Docker y Docker Compose | reciente | Levantar todos los servicios |
-| Rust y Cargo | 1.80+ | Desarrollo y pruebas del backend |
+| Rust y Cargo | 1.91+ | Desarrollo y pruebas del backend |
 | Flutter | 3.x (Dart `>=3.0 <4.0`) | Cliente |
 | k6 | reciente | Pruebas de carga |
 | Python 3 | 3.9+ | Datos sintéticos y reportes |

@@ -6,7 +6,6 @@
 # Rust
 target/
 **/*.rs.bk
-Cargo.lock
 
 # Dart & Flutter
 .dart_tool/
@@ -32,3 +31,7 @@ bench/results/
 # CouchDB local data if mounted locally
 couchdb-data/
 postgres-data/
+
+# Python
+__pycache__/
+*.pyc
