@@ -24,6 +24,8 @@ pub struct AppState {
 #[derive(Deserialize)]
 pub struct LoginPayload {
     pub username: String,
+    // E-02 (se cerrará en IDN-005 usando identidad.buscar_usuario_por_email)
+    #[allow(dead_code)]
     pub password: String,
 }
 
