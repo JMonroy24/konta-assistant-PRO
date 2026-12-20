@@ -15,7 +15,6 @@ import 'package:intl/date_symbol_data_local.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting();
-  WidgetsFlutterBinding.ensureInitialized();
   runApp(const KontaApp());
 }
 
