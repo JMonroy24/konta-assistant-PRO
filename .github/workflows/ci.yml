@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Rust)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar toolchain fijado
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.91"
+          components: rustfmt, clippy
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+
+      - name: Verificar formato
+        run: cargo fmt --check
+
+      - name: Clippy estricto
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Pruebas del workspace
+        run: cargo test --workspace --all-features --locked
+
+  flutter:
+    name: Cliente (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Obtener dependencias
+        run: flutter pub get
+
+      - name: Análisis estático
+        run: flutter analyze
+
+      - name: Pruebas unitarias y de widgets
+        run: flutter test
+
+  database-rls:
+    name: PostgreSQL 16 (Esquema y RLS)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: konta_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d konta_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cargar esquema y verificar RLS
+        env:
+          PGPASSWORD: ci_postgres_password
+        run: |
+          if [ ! -f db/konta_schema_completo.sql ]; then
+            echo "ERROR: No se encontró db/konta_schema_completo.sql en el repositorio."
+            exit 1
+          fi
+          psql -h localhost -U postgres -d konta_ci -v ON_ERROR_STOP=1 -f db/konta_schema_completo.sql
+          SIN_RLS=$(psql -h localhost -U postgres -d konta_ci -v ON_ERROR_STOP=1 -tAc "SELECT * FROM sistema.verificar_rls();")
+          if [ -n "$SIN_RLS" ]; then
+            echo "ERROR: Tablas sin política RLS:"
+            echo "$SIN_RLS"
+            exit 1
+          fi
+          echo "OK: sistema.verificar_rls() devolvió 0 filas."
