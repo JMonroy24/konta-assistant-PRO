@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use chrono::NaiveDate;
-use domain::{DomainError, EstadoRecordatorio, Periodo, Recordatorio};
+use domain::{DomainError, EstadoRecordatorio, NegocioId, Periodo, Recordatorio};
 
 use super::{
     cargar_reglas, CODIGO_PLAZO_IVA_F07, CODIGO_PLAZO_PAGO_CUENTA_F14, CODIGO_PLAZO_RENTA_ANUAL_F11,
@@ -30,7 +30,7 @@ impl ListarRecordatorios {
 
     pub async fn ejecutar(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         periodo: Periodo,
         feriados: &[NaiveDate],
     ) -> Result<Vec<Recordatorio>, DomainError> {

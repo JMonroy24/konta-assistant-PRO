@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
-    Conflicto, Declaracion, DomainError, Factura, ObligacionFiscal, Operacion, Periodo,
+    Conflicto, Declaracion, DomainError, Factura, NegocioId, ObligacionFiscal, Operacion, Periodo,
     Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion,
 };
 use rust_decimal::Decimal;
@@ -13,18 +13,18 @@ use serde::{Deserialize, Serialize};
 pub trait OperacionRepository: Send + Sync {
     async fn guardar_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         operacion: Operacion,
     ) -> Result<Operacion, DomainError>;
     async fn obtener_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         id: &str,
     ) -> Result<Option<Operacion>, DomainError>;
     async fn listar_por_periodo(
         &self,
-        negocio_id: &str,
-        anio_mes: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
     ) -> Result<Vec<Operacion>, DomainError>;
 }
 
@@ -32,12 +32,12 @@ pub trait OperacionRepository: Send + Sync {
 pub trait FacturaRepository: Send + Sync {
     async fn guardar_factura(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         factura: Factura,
     ) -> Result<Factura, DomainError>;
     async fn obtener_factura(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         id: &str,
     ) -> Result<Option<Factura>, DomainError>;
 }
@@ -93,20 +93,23 @@ pub trait CalculadoraFiscalPort: Send + Sync {
 pub trait DeclaracionRepository: Send + Sync {
     async fn guardar_declaracion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         declaracion: Declaracion,
     ) -> Result<Declaracion, DomainError>;
     async fn obtener_declaracion(
         &self,
-        negocio_id: &str,
-        periodo: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
         obligacion: TipoObligacion,
     ) -> Result<Option<Declaracion>, DomainError>;
 }
 
 #[async_trait]
 pub trait RecordatorioRepository: Send + Sync {
-    async fn listar_proximos(&self, negocio_id: &str) -> Result<Vec<Recordatorio>, DomainError>;
+    async fn listar_proximos(
+        &self,
+        negocio_id: &NegocioId,
+    ) -> Result<Vec<Recordatorio>, DomainError>;
     async fn guardar_recordatorio(
         &self,
         recordatorio: Recordatorio,
@@ -115,7 +118,10 @@ pub trait RecordatorioRepository: Send + Sync {
 
 #[async_trait]
 pub trait SyncStatusPort: Send + Sync {
-    async fn obtener_estado(&self, negocio_id: &str) -> Result<serde_json::Value, DomainError>;
+    async fn obtener_estado(
+        &self,
+        negocio_id: &NegocioId,
+    ) -> Result<serde_json::Value, DomainError>;
 }
 
 #[async_trait]

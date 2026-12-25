@@ -1,4 +1,5 @@
 mod config;
+mod error;
 mod handlers;
 mod telemetry;
 
@@ -43,12 +44,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.couchdb.url_local, config.couchdb.negocio_id
     );
 
+    let negocio_id = domain::NegocioId::parse(&config.couchdb.negocio_id).unwrap_or_else(|_| {
+        // Transicional para identificadores no-UUID de CouchDB (ej. "demo"); se retira en DAT-009/IDN-007.
+        domain::NegocioId::from_uuid(uuid::Uuid::new_v5(
+            &uuid::Uuid::NAMESPACE_OID,
+            config.couchdb.negocio_id.as_bytes(),
+        ))
+    });
+
     let state = AppState {
         couchdb: Arc::new(CouchDbRepository::new(
             config.couchdb.url_con_credenciales(),
         )),
         hacienda: Arc::new(MockHaciendaClient::new(mock_hacienda_url)),
-        negocio_id: config.couchdb.negocio_id.clone(),
+        negocio_id,
     };
 
     let origenes = config

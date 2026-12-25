@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{DomainError, Operacion};
+use domain::{DomainError, NegocioId, Operacion, Periodo};
 
 use super::{cargar_reglas, CODIGO_IVA_GENERAL};
 use crate::ports::{CalculadoraFiscalPort, OperacionRepository, ReglaFiscalRepository};
@@ -27,7 +27,7 @@ impl RegistrarOperacion {
 
     pub async fn ejecutar(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         operacion: Operacion,
     ) -> Result<Operacion, DomainError> {
         let reglas =
@@ -55,19 +55,11 @@ impl ConsultarOperaciones {
 
     pub async fn ejecutar(
         &self,
-        negocio_id: &str,
-        anio_mes: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
     ) -> Result<Vec<Operacion>, DomainError> {
-        if negocio_id.trim().is_empty() {
-            return Err(DomainError::ValidacionError(
-                "El identificador de negocio no puede estar vacío".into(),
-            ));
-        }
-
-        // Valida que el período cumpla estrictamente con el formato YYYY-MM
-        let periodo = domain::Periodo::parse(anio_mes)?;
         self.operaciones
-            .listar_por_periodo(negocio_id, &periodo.to_string())
+            .listar_por_periodo(negocio_id, periodo)
             .await
     }
 }

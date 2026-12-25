@@ -13,8 +13,8 @@ use std::sync::{Mutex, MutexGuard};
 use async_trait::async_trait;
 use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 use domain::{
-    Conflicto, Declaracion, DomainError, EstadoConflicto, Factura, ObligacionFiscal, Operacion,
-    Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion, TipoOperacion,
+    Conflicto, Declaracion, DomainError, EstadoConflicto, Factura, NegocioId, ObligacionFiscal,
+    Operacion, Periodo, Recordatorio, ReglaFiscal, ResumenImpuestos, TipoObligacion, TipoOperacion,
 };
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde_json::json;
@@ -41,9 +41,9 @@ struct ColaInterna {
 /// infraestructura síncrona.
 #[derive(Default)]
 pub struct AlmacenEnMemoria {
-    operaciones: Mutex<HashMap<String, Vec<Operacion>>>,
-    facturas: Mutex<HashMap<String, Vec<Factura>>>,
-    declaraciones: Mutex<HashMap<String, Vec<Declaracion>>>,
+    operaciones: Mutex<HashMap<NegocioId, Vec<Operacion>>>,
+    facturas: Mutex<HashMap<NegocioId, Vec<Factura>>>,
+    declaraciones: Mutex<HashMap<NegocioId, Vec<Declaracion>>>,
     recordatorios: Mutex<Vec<Recordatorio>>,
     reglas: Mutex<Vec<ReglaFiscal>>,
     conflictos: Mutex<Vec<Conflicto>>,
@@ -66,11 +66,11 @@ impl AlmacenEnMemoria {
 impl OperacionRepository for AlmacenEnMemoria {
     async fn guardar_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         operacion: Operacion,
     ) -> Result<Operacion, DomainError> {
         let mut mapa = bloquear(&self.operaciones)?;
-        let lista = mapa.entry(negocio_id.to_string()).or_default();
+        let lista = mapa.entry(*negocio_id).or_default();
         match lista.iter_mut().find(|o| o.id == operacion.id) {
             Some(existente) => *existente = operacion.clone(),
             None => lista.push(operacion.clone()),
@@ -80,7 +80,7 @@ impl OperacionRepository for AlmacenEnMemoria {
 
     async fn obtener_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         id: &str,
     ) -> Result<Option<Operacion>, DomainError> {
         let mapa = bloquear(&self.operaciones)?;
@@ -91,9 +91,10 @@ impl OperacionRepository for AlmacenEnMemoria {
 
     async fn listar_por_periodo(
         &self,
-        negocio_id: &str,
-        anio_mes: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
     ) -> Result<Vec<Operacion>, DomainError> {
+        let anio_mes = periodo.to_string();
         let mapa = bloquear(&self.operaciones)?;
         Ok(mapa
             .get(negocio_id)
@@ -112,11 +113,11 @@ impl OperacionRepository for AlmacenEnMemoria {
 impl FacturaRepository for AlmacenEnMemoria {
     async fn guardar_factura(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         factura: Factura,
     ) -> Result<Factura, DomainError> {
         let mut mapa = bloquear(&self.facturas)?;
-        let lista = mapa.entry(negocio_id.to_string()).or_default();
+        let lista = mapa.entry(*negocio_id).or_default();
         match lista.iter_mut().find(|f| f.id == factura.id) {
             Some(existente) => *existente = factura.clone(),
             None => lista.push(factura.clone()),
@@ -126,7 +127,7 @@ impl FacturaRepository for AlmacenEnMemoria {
 
     async fn obtener_factura(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         id: &str,
     ) -> Result<Option<Factura>, DomainError> {
         let mapa = bloquear(&self.facturas)?;
@@ -437,11 +438,11 @@ impl ReglaFiscalRepository for AlmacenEnMemoria {
 impl DeclaracionRepository for AlmacenEnMemoria {
     async fn guardar_declaracion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         declaracion: Declaracion,
     ) -> Result<Declaracion, DomainError> {
         let mut mapa = bloquear(&self.declaraciones)?;
-        let lista = mapa.entry(negocio_id.to_string()).or_default();
+        let lista = mapa.entry(*negocio_id).or_default();
         match lista
             .iter_mut()
             .find(|d| d.periodo == declaracion.periodo && d.obligacion == declaracion.obligacion)
@@ -454,15 +455,16 @@ impl DeclaracionRepository for AlmacenEnMemoria {
 
     async fn obtener_declaracion(
         &self,
-        negocio_id: &str,
-        periodo: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
         obligacion: TipoObligacion,
     ) -> Result<Option<Declaracion>, DomainError> {
+        let periodo_texto = periodo.to_string();
         let mapa = bloquear(&self.declaraciones)?;
         Ok(mapa.get(negocio_id).and_then(|lista| {
             lista
                 .iter()
-                .find(|d| d.periodo == periodo && d.obligacion == obligacion)
+                .find(|d| d.periodo == periodo_texto && d.obligacion == obligacion)
                 .cloned()
         }))
     }
@@ -470,10 +472,14 @@ impl DeclaracionRepository for AlmacenEnMemoria {
 
 #[async_trait]
 impl RecordatorioRepository for AlmacenEnMemoria {
-    async fn listar_proximos(&self, negocio_id: &str) -> Result<Vec<Recordatorio>, DomainError> {
+    async fn listar_proximos(
+        &self,
+        negocio_id: &NegocioId,
+    ) -> Result<Vec<Recordatorio>, DomainError> {
+        let negocio_texto = negocio_id.to_string();
         let mut recordatorios: Vec<Recordatorio> = bloquear(&self.recordatorios)?
             .iter()
-            .filter(|r| r.negocio_id == negocio_id)
+            .filter(|r| r.negocio_id == negocio_texto)
             .cloned()
             .collect();
         recordatorios.sort_by_key(|r| r.fecha_limite);
@@ -495,7 +501,10 @@ impl RecordatorioRepository for AlmacenEnMemoria {
 
 #[async_trait]
 impl SyncStatusPort for AlmacenEnMemoria {
-    async fn obtener_estado(&self, negocio_id: &str) -> Result<serde_json::Value, DomainError> {
+    async fn obtener_estado(
+        &self,
+        negocio_id: &NegocioId,
+    ) -> Result<serde_json::Value, DomainError> {
         let pendientes = bloquear(&self.cola)?.pendientes.len();
         let conflictos_pendientes = bloquear(&self.conflictos)?
             .iter()

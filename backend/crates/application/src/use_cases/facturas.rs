@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{DomainError, EstadoFactura, Factura};
+use domain::{DomainError, EstadoFactura, Factura, NegocioId};
 
 use crate::ports::{FacturaRepository, HaciendaSimulatorPort, RelojPort};
 
@@ -30,7 +30,7 @@ impl EmitirFactura {
 
     pub async fn ejecutar(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         referencia_venta_id: &str,
         numero_control_simulado: &str,
     ) -> Result<Factura, DomainError> {

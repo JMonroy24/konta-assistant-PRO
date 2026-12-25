@@ -1,3 +1,4 @@
+use crate::error::ApiError;
 use application::{HaciendaSimulatorPort, OperacionRepository};
 use axum::{
     extract::{Query, State},
@@ -5,20 +6,20 @@ use axum::{
     response::IntoResponse,
     Json,
 };
-use domain::{EstadoFactura, Factura, Operacion, Periodo};
+use domain::{EstadoFactura, Factura, NegocioId, Operacion, Periodo};
 use infrastructure::{CouchDbRepository, MockHaciendaClient};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::json;
 use std::sync::Arc;
 use tax_engine::{MotorFiscal, ParametrosFiscales};
-use tracing::{error, info};
+use tracing::info;
 
 #[derive(Clone)]
 pub struct AppState {
     pub couchdb: Arc<CouchDbRepository>,
     pub hacienda: Arc<MockHaciendaClient>,
-    pub negocio_id: String,
+    pub negocio_id: NegocioId,
 }
 
 #[derive(Deserialize)]
@@ -55,81 +56,47 @@ pub async fn login_handler(Json(payload): Json<LoginPayload>) -> impl IntoRespon
 pub async fn crear_operacion_handler(
     State(state): State<AppState>,
     Json(operacion): Json<Operacion>,
-) -> impl IntoResponse {
+) -> Result<impl IntoResponse, ApiError> {
     let tasa_iva = Decimal::new(13, 2);
-    if let Err(e) = operacion.validar(tasa_iva) {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": e.to_string() })),
-        );
-    }
+    operacion.validar(tasa_iva)?;
 
-    match state
+    let guardada = state
         .couchdb
         .guardar_operacion(&state.negocio_id, operacion)
-        .await
-    {
-        Ok(guardada) => {
-            info!("Operación {} guardada en CouchDB", guardada.id);
-            (
-                StatusCode::CREATED,
-                Json(json!({
-                    "mensaje": "Operación registrada con éxito",
-                    "data": guardada
-                })),
-            )
-        }
-        Err(e) => {
-            let msg = e.to_string();
-            if msg.contains("409") {
-                return (
-                    StatusCode::CONFLICT,
-                    Json(json!({ "error": "La operación ya existe en CouchDB" })),
-                );
-            }
-            error!("Error guardando operación en CouchDB: {}", msg);
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": msg })),
-            )
-        }
-    }
+        .await?;
+
+    info!("Operación {} guardada en CouchDB", guardada.id);
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "mensaje": "Operación registrada con éxito",
+            "data": guardada
+        })),
+    ))
 }
 
 pub async fn listar_operaciones_handler(
     State(state): State<AppState>,
     Query(params): Query<OperacionesQuery>,
-) -> impl IntoResponse {
+) -> Result<impl IntoResponse, ApiError> {
     let mes = params
         .mes
         .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m").to_string());
+    let periodo = Periodo::parse(&mes)?;
 
-    match state
+    let operaciones = state
         .couchdb
-        .listar_por_periodo(&state.negocio_id, &mes)
-        .await
-    {
-        Ok(operaciones) => (
-            StatusCode::OK,
-            Json(json!({
-                "periodo": mes,
-                "total": operaciones.len(),
-                "operaciones": operaciones
-            })),
-        ),
-        Err(e) => {
-            error!("Error listando operaciones en CouchDB: {}", e);
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({
-                    "error": e.to_string(),
-                    "periodo": mes,
-                    "total": 0,
-                    "operaciones": []
-                })),
-            )
-        }
-    }
+        .listar_por_periodo(&state.negocio_id, periodo)
+        .await?;
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "periodo": mes,
+            "total": operaciones.len(),
+            "operaciones": operaciones
+        })),
+    ))
 }
 
 pub async fn emitir_factura_handler(
@@ -192,60 +159,37 @@ pub async fn emitir_factura_handler(
 pub async fn resumen_impuestos_handler(
     State(state): State<AppState>,
     Query(params): Query<OperacionesQuery>,
-) -> impl IntoResponse {
+) -> Result<impl IntoResponse, ApiError> {
     let mes = params
         .mes
         .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m").to_string());
 
-    let periodo = match Periodo::parse(&mes) {
-        Ok(p) => p,
-        Err(e) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({ "error": e.to_string() })),
-            );
-        }
-    };
+    let periodo = Periodo::parse(&mes)?;
 
-    let operaciones = match state
+    let operaciones = state
         .couchdb
-        .listar_por_periodo(&state.negocio_id, &mes)
-        .await
-    {
-        Ok(ops) => ops,
-        Err(e) => {
-            error!("Error consultando operaciones para resumen: {}", e);
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": e.to_string() })),
-            );
-        }
-    };
+        .listar_por_periodo(&state.negocio_id, periodo)
+        .await?;
 
     let params_fiscales = ParametrosFiscales {
         tasa_iva: Decimal::new(13, 2),
         tasa_pago_a_cuenta: Decimal::new(175, 4),
     };
 
-    match MotorFiscal::calcular_impuestos(periodo, &operaciones, &params_fiscales, None) {
-        Ok(resumen) => (
-            StatusCode::OK,
-            Json(json!({
-                "periodo": mes,
-                "ingresos_gravados": resumen.ingresos_gravados.to_string(),
-                "debito_iva": resumen.debito.to_string(),
-                "credito_iva": resumen.credito.to_string(),
-                "iva_a_pagar": resumen.iva_a_pagar.to_string(),
-                "remanente": resumen.remanente.to_string(),
-                "pago_a_cuenta": resumen.pago_a_cuenta.to_string(),
-                "estado": "calculado"
-            })),
-        ),
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": e.to_string() })),
-        ),
-    }
+    let resumen = MotorFiscal::calcular_impuestos(periodo, &operaciones, &params_fiscales, None)?;
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "periodo": mes,
+            "ingresos_gravados": resumen.ingresos_gravados.to_string(),
+            "debito_iva": resumen.debito.to_string(),
+            "credito_iva": resumen.credito.to_string(),
+            "iva_a_pagar": resumen.iva_a_pagar.to_string(),
+            "remanente": resumen.remanente.to_string(),
+            "pago_a_cuenta": resumen.pago_a_cuenta.to_string(),
+            "estado": "calculado"
+        })),
+    ))
 }
 
 pub async fn borrador_declaracion_handler() -> impl IntoResponse {

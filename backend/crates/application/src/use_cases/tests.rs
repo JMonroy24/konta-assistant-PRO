@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use chrono::NaiveDate;
 use domain::{
-    DomainError, EstadoDeclaracion, EstadoFactura, EstadoRecordatorio, Operacion, Periodo,
-    ReglaFiscal, TipoObligacion, TipoOperacion,
+    DomainError, EstadoDeclaracion, EstadoFactura, EstadoRecordatorio, NegocioId, Operacion,
+    Periodo, ReglaFiscal, TipoObligacion, TipoOperacion,
 };
 use rust_decimal_macros::dec;
 use serde_json::json;
@@ -24,6 +24,10 @@ fn fecha(texto: &str) -> NaiveDate {
 
 fn periodo(texto: &str) -> Periodo {
     Periodo::parse(texto).expect("período de prueba válido")
+}
+
+fn negocio_prueba() -> NegocioId {
+    NegocioId::parse("11111111-1111-4111-8111-111111111111").expect("negocio de prueba válido")
 }
 
 fn regla(codigo: &str, parametros: serde_json::Value) -> ReglaFiscal {
@@ -100,9 +104,10 @@ async fn registrar_operacion_valida_y_rechaza_iva_invalido() {
         Arc::new(CalculadoraFiscalEnMemoria::nuevo()),
     );
 
+    let negocio = negocio_prueba();
     let guardada = caso
         .ejecutar(
-            "negocio_001",
+            &negocio,
             operacion(
                 "op-1",
                 TipoOperacion::Venta,
@@ -117,7 +122,7 @@ async fn registrar_operacion_valida_y_rechaza_iva_invalido() {
 
     let resultado = caso
         .ejecutar(
-            "negocio_001",
+            &negocio,
             operacion(
                 "op-2",
                 TipoOperacion::Venta,
@@ -130,7 +135,7 @@ async fn registrar_operacion_valida_y_rechaza_iva_invalido() {
     assert!(matches!(resultado, Err(DomainError::ValidacionError(_))));
     assert_eq!(
         almacen
-            .listar_por_periodo("negocio_001", "2026-11")
+            .listar_por_periodo(&negocio, periodo("2026-11"))
             .await
             .expect("listar operaciones")
             .len(),
@@ -141,6 +146,7 @@ async fn registrar_operacion_valida_y_rechaza_iva_invalido() {
 #[tokio::test]
 async fn consultar_resumen_calcula_impuestos_del_periodo() {
     let almacen = almacen_con_reglas().await;
+    let negocio = negocio_prueba();
     for (id, tipo, fecha, base, iva) in [
         (
             "op-1",
@@ -158,7 +164,7 @@ async fn consultar_resumen_calcula_impuestos_del_periodo() {
         ),
     ] {
         almacen
-            .guardar_operacion("negocio_001", operacion(id, tipo, fecha, base, iva))
+            .guardar_operacion(&negocio, operacion(id, tipo, fecha, base, iva))
             .await
             .expect("guardar operación");
     }
@@ -169,7 +175,7 @@ async fn consultar_resumen_calcula_impuestos_del_periodo() {
         Arc::new(CalculadoraFiscalEnMemoria::nuevo()),
     );
     let resumen = caso
-        .ejecutar("negocio_001", periodo("2026-11"), None)
+        .ejecutar(&negocio, periodo("2026-11"), None)
         .await
         .expect("resumen válido");
 
@@ -180,6 +186,7 @@ async fn consultar_resumen_calcula_impuestos_del_periodo() {
 #[tokio::test]
 async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
     let almacen = almacen_con_reglas().await;
+    let negocio = negocio_prueba();
     let caso = GenerarBorradorDeclaracion::new(
         almacen.clone(),
         almacen.clone(),
@@ -188,15 +195,15 @@ async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
     );
     let periodo = periodo("2026-11");
     let primera = caso
-        .ejecutar("negocio_001", periodo, TipoObligacion::IvaF07)
+        .ejecutar(&negocio, periodo, TipoObligacion::IvaF07)
         .await
         .expect("crear borrador");
     let repetida = caso
-        .ejecutar("negocio_001", periodo, TipoObligacion::IvaF07)
+        .ejecutar(&negocio, periodo, TipoObligacion::IvaF07)
         .await
         .expect("recuperar borrador");
     let otra = caso
-        .ejecutar("negocio_001", periodo, TipoObligacion::PagoCuentaF14)
+        .ejecutar(&negocio, periodo, TipoObligacion::PagoCuentaF14)
         .await
         .expect("crear segundo tipo");
 
@@ -204,12 +211,12 @@ async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
     assert_eq!(repetida.estado, EstadoDeclaracion::Borrador);
     assert_ne!(primera.id, otra.id);
     assert!(almacen
-        .obtener_declaracion("negocio_001", "2026-11", TipoObligacion::IvaF07)
+        .obtener_declaracion(&negocio, periodo, TipoObligacion::IvaF07)
         .await
         .expect("buscar borrador")
         .is_some());
     assert!(almacen
-        .obtener_declaracion("negocio_001", "2026-11", TipoObligacion::PagoCuentaF14)
+        .obtener_declaracion(&negocio, periodo, TipoObligacion::PagoCuentaF14)
         .await
         .expect("buscar segundo borrador")
         .is_some());
@@ -218,13 +225,14 @@ async fn generar_borrador_es_idempotente_por_periodo_y_tipo() {
 #[tokio::test]
 async fn listar_recordatorios_persiste_obligaciones_pendientes() {
     let almacen = almacen_con_reglas().await;
+    let negocio = negocio_prueba();
     let caso = ListarRecordatorios::new(
         almacen.clone(),
         almacen.clone(),
         Arc::new(CalculadoraFiscalEnMemoria::nuevo()),
     );
     let recordatorios = caso
-        .ejecutar("negocio_001", periodo("2026-11"), &[])
+        .ejecutar(&negocio, periodo("2026-11"), &[])
         .await
         .expect("generar recordatorios");
 
@@ -234,7 +242,7 @@ async fn listar_recordatorios_persiste_obligaciones_pendientes() {
         .all(|recordatorio| recordatorio.estado == EstadoRecordatorio::Pendiente));
     assert_eq!(
         almacen
-            .listar_proximos("negocio_001")
+            .listar_proximos(&negocio)
             .await
             .expect("listar recordatorios")
             .len(),
@@ -255,9 +263,10 @@ async fn emitir_factura_refleja_respuesta_del_simulador() {
         ),
     ] {
         let almacen = Arc::new(AlmacenEnMemoria::nuevo());
+        let negocio = negocio_prueba();
         let caso = EmitirFactura::new(almacen, simulador, Arc::new(RelojFijo::default()));
         let factura = caso
-            .ejecutar("negocio_001", "venta-1", "FAC-001")
+            .ejecutar(&negocio, "venta-1", "FAC-001")
             .await
             .expect("respuesta del simulador");
         assert_eq!(factura.estado_validacion, estado);
@@ -268,18 +277,17 @@ async fn emitir_factura_refleja_respuesta_del_simulador() {
 #[tokio::test]
 async fn emitir_factura_sin_respuesta_permanece_pendiente() {
     let almacen = Arc::new(AlmacenEnMemoria::nuevo());
+    let negocio = negocio_prueba();
     let caso = EmitirFactura::new(
         almacen.clone(),
         Arc::new(HaciendaSimuladorFalla),
         Arc::new(RelojFijo::default()),
     );
-    assert!(caso
-        .ejecutar("negocio_001", "venta-1", "FAC-001")
-        .await
-        .is_err());
+    assert!(caso.ejecutar(&negocio, "venta-1", "FAC-001").await.is_err());
 
+    let factura_id = format!("factura:{negocio}:venta-1");
     let guardada = almacen
-        .obtener_factura("negocio_001", "factura:negocio_001:venta-1")
+        .obtener_factura(&negocio, &factura_id)
         .await
         .expect("buscar factura")
         .expect("factura pendiente persistida");
@@ -289,43 +297,44 @@ async fn emitir_factura_sin_respuesta_permanece_pendiente() {
 #[tokio::test]
 async fn consultar_operaciones_filtra_por_periodo() {
     let almacen = Arc::new(AlmacenEnMemoria::nuevo());
+    let negocio = negocio_prueba();
     let op1 = operacion_valida("venta-nov", fecha("2026-11-05"), TipoOperacion::Venta);
     let op2 = operacion_valida("compra-nov", fecha("2026-11-10"), TipoOperacion::Compra);
     let op3 = operacion_valida("venta-dic", fecha("2026-12-01"), TipoOperacion::Venta);
 
     almacen
-        .guardar_operacion("negocio_001", op1)
+        .guardar_operacion(&negocio, op1)
         .await
         .expect("guardar op1");
     almacen
-        .guardar_operacion("negocio_001", op2)
+        .guardar_operacion(&negocio, op2)
         .await
         .expect("guardar op2");
     almacen
-        .guardar_operacion("negocio_001", op3)
+        .guardar_operacion(&negocio, op3)
         .await
         .expect("guardar op3");
 
     let caso = ConsultarOperaciones::new(almacen);
     let ops_nov = caso
-        .ejecutar("negocio_001", "2026-11")
+        .ejecutar(&negocio, periodo("2026-11"))
         .await
         .expect("listar nov");
     assert_eq!(ops_nov.len(), 2);
 
     let ops_dic = caso
-        .ejecutar("negocio_001", "2026-12")
+        .ejecutar(&negocio, periodo("2026-12"))
         .await
         .expect("listar dic");
     assert_eq!(ops_dic.len(), 1);
 
-    // Casos de borde: negocio_id vacío y período mal formado
-    let error_negocio = caso.ejecutar("   ", "2026-11").await;
+    // Casos de borde: negocio_id vacío y período mal formado se rechazan al construir los tipos
+    let error_negocio = NegocioId::parse("   ");
     assert!(matches!(
         error_negocio,
         Err(DomainError::ValidacionError(_))
     ));
 
-    let error_periodo = caso.ejecutar("negocio_001", "2026-13").await;
+    let error_periodo = Periodo::parse("2026-13");
     assert!(matches!(error_periodo, Err(DomainError::FechaInvalida(_))));
 }

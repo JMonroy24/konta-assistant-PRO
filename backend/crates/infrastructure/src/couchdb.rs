@@ -1,6 +1,6 @@
 use application::OperacionRepository;
 use async_trait::async_trait;
-use domain::{DomainError, Operacion};
+use domain::{DomainError, NegocioId, Operacion, Periodo};
 use reqwest::Client;
 use serde_json::json;
 
@@ -18,7 +18,7 @@ impl CouchDbRepository {
         }
     }
 
-    fn db_url(&self, negocio_id: &str) -> String {
+    fn db_url(&self, negocio_id: &NegocioId) -> String {
         format!("{}/negocio_{}", self.base_url, negocio_id)
     }
 }
@@ -27,7 +27,7 @@ impl CouchDbRepository {
 impl OperacionRepository for CouchDbRepository {
     async fn guardar_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         operacion: Operacion,
     ) -> Result<Operacion, DomainError> {
         let url = format!("{}/{}", self.db_url(negocio_id), operacion.id);
@@ -37,10 +37,16 @@ impl OperacionRepository for CouchDbRepository {
             .json(&operacion)
             .send()
             .await
-            .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
+            .map_err(|e| DomainError::NoDisponible(e.to_string()))?;
+
+        if resp.status().as_u16() == 409 {
+            return Err(DomainError::Conflicto(
+                "La operación ya existe en CouchDB".into(),
+            ));
+        }
 
         if !resp.status().is_success() {
-            return Err(DomainError::ValidacionError(format!(
+            return Err(DomainError::Infraestructura(format!(
                 "Error guardando documento en CouchDB: {}",
                 resp.status()
             )));
@@ -51,7 +57,7 @@ impl OperacionRepository for CouchDbRepository {
 
     async fn obtener_operacion(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         id: &str,
     ) -> Result<Option<Operacion>, DomainError> {
         let url = format!("{}/{}", self.db_url(negocio_id), id);
@@ -60,33 +66,41 @@ impl OperacionRepository for CouchDbRepository {
             .get(&url)
             .send()
             .await
-            .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
+            .map_err(|e| DomainError::NoDisponible(e.to_string()))?;
 
         if resp.status().as_u16() == 404 {
             return Ok(None);
         }
 
+        if !resp.status().is_success() {
+            return Err(DomainError::Infraestructura(format!(
+                "Error consultando documento en CouchDB: {}",
+                resp.status()
+            )));
+        }
+
         let operacion = resp
             .json::<Operacion>()
             .await
-            .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
+            .map_err(|e| DomainError::Infraestructura(e.to_string()))?;
 
         Ok(Some(operacion))
     }
 
     async fn listar_por_periodo(
         &self,
-        negocio_id: &str,
-        anio_mes: &str,
+        negocio_id: &NegocioId,
+        periodo: Periodo,
     ) -> Result<Vec<Operacion>, DomainError> {
+        let (inicio, fin) = periodo.rango_fechas()?;
         let url = format!("{}/_find", self.db_url(negocio_id));
-        // Mango Query: busca documentos cuyo tipo sea venta o compra y su fecha inicie con YYYY-MM
+        // Mango Query: busca documentos cuyo tipo sea venta o compra dentro del rango exacto del período
         let query = json!({
             "selector": {
                 "tipo": { "$in": ["venta", "compra"] },
                 "fecha": {
-                    "$gte": format!("{}-01", anio_mes),
-                    "$lte": format!("{}-31", anio_mes)
+                    "$gte": inicio.to_string(),
+                    "$lte": fin.to_string()
                 }
             },
             "limit": 1000
@@ -98,10 +112,10 @@ impl OperacionRepository for CouchDbRepository {
             .json(&query)
             .send()
             .await
-            .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
+            .map_err(|e| DomainError::NoDisponible(e.to_string()))?;
 
         if !resp.status().is_success() {
-            return Err(DomainError::ValidacionError(format!(
+            return Err(DomainError::Infraestructura(format!(
                 "Error ejecutando Mango query: {}",
                 resp.status()
             )));
@@ -110,7 +124,7 @@ impl OperacionRepository for CouchDbRepository {
         let result: serde_json::Value = resp
             .json()
             .await
-            .map_err(|e| DomainError::ValidacionError(e.to_string()))?;
+            .map_err(|e| DomainError::Infraestructura(e.to_string()))?;
 
         let docs = result["docs"].as_array().cloned().unwrap_or_default();
 

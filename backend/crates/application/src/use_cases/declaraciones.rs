@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{Declaracion, DomainError, EstadoDeclaracion, Periodo, TipoObligacion};
+use domain::{Declaracion, DomainError, EstadoDeclaracion, NegocioId, Periodo, TipoObligacion};
 
 use super::{cargar_reglas, CODIGO_IVA_GENERAL, CODIGO_PAGO_CUENTA};
 use crate::ports::{
@@ -35,7 +35,7 @@ impl GenerarBorradorDeclaracion {
 
     pub async fn ejecutar(
         &self,
-        negocio_id: &str,
+        negocio_id: &NegocioId,
         periodo: Periodo,
         obligacion: TipoObligacion,
     ) -> Result<Declaracion, DomainError> {
@@ -43,7 +43,7 @@ impl GenerarBorradorDeclaracion {
 
         if let Some(existente) = self
             .declaraciones
-            .obtener_declaracion(negocio_id, &periodo_texto, obligacion)
+            .obtener_declaracion(negocio_id, periodo, obligacion)
             .await?
         {
             return Ok(existente);
@@ -52,7 +52,7 @@ impl GenerarBorradorDeclaracion {
         let (_, fecha_referencia) = periodo.rango_fechas()?;
         let operaciones = self
             .operaciones
-            .listar_por_periodo(negocio_id, &periodo_texto)
+            .listar_por_periodo(negocio_id, periodo)
             .await?;
         let reglas = cargar_reglas(
             self.reglas.as_ref(),
