@@ -55,11 +55,16 @@ services:
     ports:
       - "8080:8080"
     environment:
+      - ENTORNO=${ENTORNO:?Variable requerida}
       - PORT=8080
+      - DATABASE_URL=${DATABASE_URL:?Variable requerida}
+      - JWT_CLAVES=${JWT_CLAVES:?Variable requerida}
+      - CORS_ORIGENES=${CORS_ORIGENES:?Variable requerida}
       - COUCHDB_REMOTE_URL=http://couchdb-remote:5984
       - COUCHDB_LOCAL_URL=http://couchdb-local:5984
       - COUCHDB_USER=${COUCHDB_USER:?Variable requerida}
       - COUCHDB_PASSWORD=${COUCHDB_PASSWORD:?Variable requerida}
+      - COUCHDB_NEGOCIO_ID=${COUCHDB_NEGOCIO_ID:?Variable requerida}
       - MOCK_HACIENDA_URL=http://mock-hacienda:8081
     depends_on:
       couchdb-remote:

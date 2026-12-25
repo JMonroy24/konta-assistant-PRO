@@ -3,6 +3,7 @@ mod handlers;
 mod telemetry;
 
 use axum::{
+    http::{header, HeaderValue, Method},
     middleware,
     routing::{get, post},
     Router,
@@ -12,32 +13,8 @@ use handlers::*;
 use infrastructure::{CouchDbRepository, MockHaciendaClient};
 use std::{net::SocketAddr, sync::Arc};
 use telemetry::telemetry_middleware;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tracing::info;
-
-fn requerir_env(nombre: &str) -> Result<String, String> {
-    let valor =
-        std::env::var(nombre).map_err(|_| format!("Falta la variable obligatoria '{nombre}'"))?;
-    let limpio = valor.trim();
-    if limpio.is_empty() {
-        return Err(format!("La variable obligatoria '{nombre}' está vacía"));
-    }
-    Ok(limpio.to_string())
-}
-
-fn build_couchdb_url(raw_url: &str, user: &str, pass: &str) -> String {
-    let trimmed = raw_url.trim_end_matches('/');
-    if trimmed.contains('@') || user.is_empty() {
-        return trimmed.to_string();
-    }
-    if let Some(rest) = trimmed.strip_prefix("http://") {
-        format!("http://{}:{}@{}", user, pass, rest)
-    } else if let Some(rest) = trimmed.strip_prefix("https://") {
-        format!("https://{}:{}@{}", user, pass, rest)
-    } else {
-        trimmed.to_string()
-    }
-}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -53,28 +30,40 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = Config::desde_entorno()?;
 
-    // Variables transicionales mientras concluye la migración completa a PostgreSQL (M01/DAT-003).
-    // No existen valores de respaldo inseguros.
-    let couch_raw = requerir_env("COUCHDB_LOCAL_URL")?;
-    let couch_user = requerir_env("COUCHDB_USER")?;
-    let couch_pass = requerir_env("COUCHDB_PASSWORD")?;
-    let negocio_id = requerir_env("COUCHDB_NEGOCIO_ID")?;
+    info!("Entorno de ejecución: {:?}", config.entorno);
+
+    // Variables transicionales de CouchDB (ver `ConfigCouchDb`); se retiran con DAT-009 e IDN-007.
     let mock_hacienda_url = config
         .mock_hacienda_url
         .clone()
         .ok_or("MOCK_HACIENDA_URL es obligatoria mientras el simulador esté activo")?;
 
-    let couch_url = build_couchdb_url(&couch_raw, &couch_user, &couch_pass);
     info!(
         "Conectando a CouchDB local ({}) en base negocio_{}",
-        couch_raw, negocio_id
+        config.couchdb.url_local, config.couchdb.negocio_id
     );
 
     let state = AppState {
-        couchdb: Arc::new(CouchDbRepository::new(couch_url)),
+        couchdb: Arc::new(CouchDbRepository::new(
+            config.couchdb.url_con_credenciales(),
+        )),
         hacienda: Arc::new(MockHaciendaClient::new(mock_hacienda_url)),
-        negocio_id,
+        negocio_id: config.couchdb.negocio_id.clone(),
     };
+
+    let origenes = config
+        .cors_origenes
+        .iter()
+        .map(|o| {
+            o.parse::<HeaderValue>()
+                .map_err(|e| format!("Origen CORS inválido '{o}': {e}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let cors = CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origenes))
+        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
 
     let app = Router::new()
         // Auth & Roles
@@ -100,7 +89,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/salud", get(salud_handler))
         .route("/metricas", get(metricas_handler))
         .layer(middleware::from_fn(telemetry_middleware))
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .with_state(state);
 
     let raw_addr = format!("0.0.0.0:{}", config.port);
