@@ -120,6 +120,18 @@ jobs:
           fi
           echo "OK: sistema.verificar_rls() devolvió 0 filas."
 
+      - name: Verificar plan de ejecución EXPLAIN sobre índices
+        env:
+          PGPASSWORD: ci_postgres_password
+        run: |
+          PLAN=$(psql -h localhost -U postgres -d konta_ci -v ON_ERROR_STOP=1 -tA -f db/tests/verificar_explain.sql)
+          echo "$PLAN"
+          if ! echo "$PLAN" | grep -q "idx_ventas_fecha"; then
+            echo "ERROR: el plan EXPLAIN no usó el índice idx_ventas_fecha."
+            exit 1
+          fi
+          echo "OK: EXPLAIN confirmó uso del índice idx_ventas_fecha."
+
   docker-build:
     name: Construcción de imágenes Docker
     runs-on: ubuntu-latest

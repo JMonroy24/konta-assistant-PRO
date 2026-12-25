@@ -79,7 +79,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Variable requerida}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable requerida}
-      POSTGRES_DB: ${POSTGRES_DB:-konta_control_x0}
+      POSTGRES_DB: ${POSTGRES_DB:?Variable requerida}
     ports:
       - "5432:5432"
     volumes:
