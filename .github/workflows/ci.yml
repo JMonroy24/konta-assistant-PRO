@@ -29,11 +29,36 @@ jobs:
       - name: Verificar formato
         run: cargo fmt --check
 
-      - name: Clippy estricto
-        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Verificar dependencias entre crates
+        working-directory: .
+        run: ./scripts/verificar_dependencias_crates.sh
 
-      - name: Pruebas del workspace
-        run: cargo test --workspace --all-features --locked
+      - name: Prohibir unwrap y expect fuera de pruebas
+        working-directory: .
+        run: ./scripts/verificar_sin_unwrap.sh
+
+      - name: Escaneo de secretos
+        working-directory: .
+        run: ./scripts/escanear_secretos.sh
+
+      - name: Clippy estricto
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Pruebas del workspace y conteo mínimo
+        run: |
+          salida=$(cargo test --workspace --all-features --locked)
+          echo "$salida"
+          total=$(echo "$salida" | sed -n 's/^test result: ok\. \([0-9]*\) passed.*/\1/p' | awk '{s+=$1} END {print s+0}')
+          echo "Total de pruebas Rust ejecutadas: $total"
+          if [ "$total" -lt 77 ]; then
+            echo "ERROR: se esperaban al menos 77 pruebas (BAS-002), solo corrieron $total"
+            exit 1
+          fi
+
+      - name: Auditoría de licencias y vulnerabilidades (cargo-deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: --manifest-path backend/Cargo.toml check advisories licenses bans sources
 
   flutter:
     name: Cliente (Flutter)
@@ -94,3 +119,15 @@ jobs:
             exit 1
           fi
           echo "OK: sistema.verificar_rls() devolvió 0 filas."
+
+  docker-build:
+    name: Construcción de imágenes Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen backend-api
+        run: docker build -f backend/Dockerfile -t konta-backend-api:ci .
+
+      - name: Construir imagen mock-hacienda
+        run: docker build -f mock-hacienda/Dockerfile -t konta-mock-hacienda:ci .
