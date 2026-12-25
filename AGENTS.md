@@ -65,3 +65,16 @@ En `app/`:
 flutter analyze
 flutter test
 ```
+
+## 7. Idioma y estilo
+- Comentarios, documentación (`///`), mensajes de error y textos para el usuario, en español.
+- Los identificadores del dominio se escriben en español, como en el código existente.
+- Formato con `cargo fmt` (configuración por defecto).
+- Un `#[allow(...)]` solo se permite con un comentario que cite el ID de la tarea que lo retirará (ejemplo: `LoginPayload.password`, E-02, se cierra con IDN-005).
+- Los commits siguen el formato `tipo(ámbito): resumen en español (ID-TAREA)`.
+
+## 8. Flujo de revisión
+- Todo cambio entra por pull request hacia `main` y exige el CI en verde.
+- `CODEOWNERS` asigna revisor por ruta. Cada pull request necesita la aprobación de al menos una persona distinta de su autor.
+- Los cambios en `db/`, `docs/decisiones/`, `.github/` y `AGENTS.md` los aprueba el propietario de esa ruta en `CODEOWNERS`.
+- Pendiente manual en GitHub (no automatizable desde el repo): activar la protección de la rama `main` con «Require review from Code Owners».

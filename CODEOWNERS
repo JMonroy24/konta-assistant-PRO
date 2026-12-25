@@ -1,0 +1,14 @@
+# Propietarios por ruta (tarea BAS-005). GitHub aplica la última regla que coincide con el archivo.
+# TODO(equipo): cuando se conozcan los usuarios de GitHub de cada integrante, reemplazar
+# @JMonroy24 en las rutas indicadas abajo (ver tabla de equipo del README, sección 14).
+* @JMonroy24
+/backend/crates/domain/ @JMonroy24
+/backend/crates/application/ @JMonroy24
+/backend/crates/tax-engine/ @JMonroy24
+/backend/crates/infrastructure/ @JMonroy24
+/backend/crates/api/ @JMonroy24
+/app/ @JMonroy24
+/db/ @JMonroy24
+/docs/decisiones/ @JMonroy24
+/.github/ @JMonroy24
+/AGENTS.md @JMonroy24
