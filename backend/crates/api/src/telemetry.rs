@@ -1,6 +1,6 @@
 use axum::{
     body::Body,
-    http::{Request, Response},
+    http::{header::HeaderName, HeaderValue, Request, Response},
     middleware::Next,
 };
 use std::time::Instant;
@@ -20,9 +20,15 @@ pub async fn telemetry_middleware(req: Request<Body>, next: Next) -> Response<Bo
         "Solicitud HTTP entrante"
     );
 
-    let response = next.run(req).await;
+    let mut response = next.run(req).await;
     let duration = start.elapsed();
     let status = response.status().as_u16();
+
+    if let Ok(valor) = HeaderValue::from_str(&request_id) {
+        response
+            .headers_mut()
+            .insert(HeaderName::from_static("x-request-id"), valor);
+    }
 
     info!(
         request_id = %request_id,
@@ -31,6 +37,5 @@ pub async fn telemetry_middleware(req: Request<Body>, next: Next) -> Response<Bo
         "Respuesta HTTP enviada"
     );
 
-    // Nota: El middleware exporta periódicamente a CSV para Fase 5
     response
 }
