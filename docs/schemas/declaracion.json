@@ -6,8 +6,8 @@
     "_id",
     "tipo",
     "periodo",
-    "tipo_impuesto",
-    "montos_calculados",
+    "obligacion",
+    "montos",
     "estado",
     "fecha_presentacion"
   ],
@@ -16,11 +16,11 @@
     "_rev": { "type": "string" },
     "tipo": { "type": "string" },
     "periodo": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
-    "tipo_impuesto": {
+    "obligacion": {
       "type": "string",
-      "enum": ["iva_f07", "pago_cuenta_f14", "renta_f11"]
+      "enum": ["iva_f07", "pago_cuenta_f14", "renta_anual_f11"]
     },
-    "montos_calculados": { "type": "object" },
+    "montos": { "type": "object" },
     "estado": { "type": "string", "enum": ["borrador", "presentada"] },
     "fecha_presentacion": { "type": ["string", "null"], "format": "date-time" }
   },

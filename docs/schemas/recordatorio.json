@@ -16,7 +16,7 @@
     "tipo": { "type": "string" },
     "obligacion": {
       "type": "string",
-      "enum": ["iva_f07", "pago_cuenta_f14", "renta_f11"]
+      "enum": ["iva_f07", "pago_cuenta_f14", "renta_anual_f11"]
     },
     "fecha_limite": { "type": "string", "format": "date" },
     "estado": { "type": "string", "enum": ["pendiente", "enviado", "cumplido"] },

@@ -241,13 +241,13 @@ paths:
           application/json:
             schema:
               type: object
-              required: [periodo, tipo_impuesto]
+              required: [periodo, obligacion]
               properties:
                 periodo:
                   type: string
                   pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
-                tipo_impuesto:
-                  $ref: '#/components/schemas/TipoImpuesto'
+                obligacion:
+                  $ref: '#/components/schemas/TipoObligacion'
               additionalProperties: false
       responses:
         '200':
@@ -404,12 +404,9 @@ components:
     RolUsuario:
       type: string
       enum: [administrador, contador, operador, lectura]
-    TipoImpuesto:
-      type: string
-      enum: [iva_f07, pago_cuenta_f14, renta_f11]
     TipoObligacion:
       type: string
-      enum: [iva_f07, pago_cuenta_f14, renta_f11]
+      enum: [iva_f07, pago_cuenta_f14, renta_anual_f11]
     TipoOperacion:
       type: string
       enum: [venta, compra]
@@ -547,8 +544,8 @@ components:
         - _id
         - tipo
         - periodo
-        - tipo_impuesto
-        - montos_calculados
+        - obligacion
+        - montos
         - estado
         - fecha_presentacion
       properties:
@@ -561,9 +558,9 @@ components:
         periodo:
           type: string
           pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'
-        tipo_impuesto:
-          $ref: '#/components/schemas/TipoImpuesto'
-        montos_calculados:
+        obligacion:
+          $ref: '#/components/schemas/TipoObligacion'
+        montos:
           type: object
           additionalProperties: true
         estado:
