@@ -101,7 +101,7 @@ con las mismas variables de entorno que Docker Compose.
 ```bash
 COUCHDB_LOCAL_URL=http://localhost:5985 \
 COUCHDB_REMOTE_URL=http://localhost:5984 \
-COUCHDB_USER=admin COUCHDB_PASSWORD=adminsecretpassword \
+COUCHDB_USER=<usuario> COUCHDB_PASSWORD=<contraseña> \
 python3 bench/replication_latency.py --count 50 --timeout 60
 ```
 

@@ -19,8 +19,10 @@ from pathlib import Path
 LOCAL_URL = os.environ.get("COUCHDB_LOCAL_URL", "http://localhost:5985").rstrip("/")
 REMOTE_URL = os.environ.get("COUCHDB_REMOTE_URL", "http://localhost:5984").rstrip("/")
 DATABASE = os.environ.get("COUCHDB_DATABASE", "bench-replication")
-USERNAME = os.environ.get("COUCHDB_USER", "admin")
-PASSWORD = os.environ.get("COUCHDB_PASSWORD", "adminsecretpassword")
+USERNAME = os.environ.get("COUCHDB_USER", "")
+PASSWORD = os.environ.get("COUCHDB_PASSWORD", "")
+if not USERNAME or not PASSWORD:
+    raise SystemExit("Faltan COUCHDB_USER y COUCHDB_PASSWORD en el entorno (sin valores por defecto).")
 
 
 class CouchDBError(Exception):
